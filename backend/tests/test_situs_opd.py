@@ -112,7 +112,7 @@ def test_panen_menyimpan_status_dan_menghasilkan_item(client, monkeypatch):
     try:
         monkeypatch.setattr(situs_opd, "_ambil", lambda url: (200, HTML_DAFTAR, True))
         monkeypatch.setattr(situs_opd.time, "sleep", lambda *_: None)
-        item, ringkas = situs_opd.panen(s, paksa=True, amb={"situs_jeda_detik": 0})
+        item, ringkas = situs_opd.panen(s, paksa=True, amb={"situs_jeda_detik": 0, "situs_maks_per_siklus": 100})
         s.refresh(pantau)
         assert pantau.status == "aktif"
         assert pantau.jumlah_terbaca >= 2
@@ -133,7 +133,8 @@ def test_panen_menghormati_interval(client, monkeypatch):
         monkeypatch.setattr(situs_opd, "_ambil",
                             lambda url: dipanggil.append(url) or (200, HTML_DAFTAR, True))
         item, _ = situs_opd.panen(s, paksa=False,
-                                  amb={"situs_interval_jam": 11, "situs_jeda_detik": 0})
+                                  amb={"situs_interval_jam": 11, "situs_jeda_detik": 0,
+                                       "situs_maks_per_siklus": 100})
         assert item == []
         assert dipanggil == []      # belum jatuh tempo → tidak dihubungi
     finally:
@@ -166,5 +167,22 @@ def test_daftar_ringkasan(client):
         baris = [b for b in r["situs"] if b["opd"] == NAMA_OPD_UJI]
         assert len(baris) == 1 and baris[0]["status"] == "aktif"
         assert r["jumlah_situs"] >= 1
+    finally:
+        _bersihkan()
+
+
+def test_panen_dibatasi_per_siklus(client, monkeypatch):
+    """Banyak situs dibatasi `situs_maks_per_siklus` agar satu siklus tidak menggantung."""
+    s, _klien, _situs, _pantau, _opd = _siapkan()
+    try:
+        dipanggil: list[str] = []
+        monkeypatch.setattr(situs_opd, "_ambil",
+                            lambda url: dipanggil.append(url) or (200, HTML_DAFTAR, True))
+        monkeypatch.setattr(situs_opd.time, "sleep", lambda *_: None)
+        situs_opd.panen(s, paksa=True, amb={"situs_jeda_detik": 0, "situs_maks_per_siklus": 3})
+        from urllib.parse import urlparse
+
+        host = {urlparse(u).hostname for u in dipanggil}
+        assert len(host) == 3, f"hanya 3 situs boleh dibaca, dapat {len(host)}"
     finally:
         _bersihkan()

@@ -227,13 +227,17 @@ def _panen(s: OrmSession, paksa: bool, amb: dict[str, Any] | None) -> tuple[list
     jarak = timedelta(hours=float(amb.get("situs_interval_jam", 11)))
     batas_tgl = (now_utc() - timedelta(days=int(amb.get("situs_hari", 60)))).date().isoformat()
     jeda = float(amb.get("situs_jeda_detik", 1.0))
+    # Batas per siklus: banyak situs x timeout tidak boleh membuat satu siklus pipeline menggantung.
+    # Yang belum kebagian (terakhir_cek paling lama / belum pernah) didahulukan pada siklus berikutnya.
+    maks = max(1, int(amb.get("situs_maks_per_siklus", 15)))
 
     baris = (
         s.query(OpdSitus, SitusPantau, Opd)
         .join(SitusPantau, SitusPantau.opd_situs_id == OpdSitus.id)
         .join(Opd, Opd.id == OpdSitus.opd_id)
         .filter(OpdSitus.aktif.is_(True), Opd.aktif.is_(True))
-        .order_by(Opd.jenis, Opd.nama)
+        .order_by(SitusPantau.terakhir_cek.is_(None).desc(), SitusPantau.terakhir_cek, Opd.nama)
+        .limit(maks)
         .all()
     )
     item: list[ItemMentah] = []

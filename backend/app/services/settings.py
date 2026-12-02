@@ -44,6 +44,7 @@ PENGATURAN_AWAL: list[tuple[str, str, str, str, str]] = [
     ("situs_interval_jam", "11", "angka", "jadwal", "Jeda minimal pembacaan ulang website OPD (jam)"),
     ("situs_hari", "60", "angka", "jadwal", "Rentang hari terbitan website OPD yang diambil"),
     ("situs_jeda_detik", "1", "angka", "jadwal", "Jeda antar-website OPD saat dibaca (detik)"),
+    ("situs_maks_per_siklus", "15", "angka", "jadwal", "Batas website OPD dibaca tiap siklus pipeline (sisanya siklus berikutnya)"),
     ("laporan_bulanan_hari", "1", "angka", "jadwal", "Tanggal (1-28) pembuatan laporan bulanan"),
     ("retensi_harian", "14", "angka", "laporan", "Jumlah laporan harian yang disimpan"),
     ("retensi_mingguan", "8", "angka", "laporan", "Jumlah laporan mingguan yang disimpan"),
