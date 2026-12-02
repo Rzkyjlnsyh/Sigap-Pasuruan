@@ -1,0 +1,39 @@
+@import './assets/fonts.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply antialiased; }
+  body { @apply bg-stone-100 text-stone-800 font-sans dark:bg-stone-950 dark:text-stone-200; }
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+}
+
+@layer components {
+  .kartu { @apply bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 md:p-5; }
+  .kartu-judul { @apply text-sm font-semibold mb-3 flex items-center justify-between gap-2; }
+  .kartu-judul .r { @apply text-xs font-normal text-stone-500 dark:text-stone-400; }
+  .btn { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium border border-stone-300 dark:border-stone-700
+         bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-[.98] transition disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-pri { @apply bg-sigap-600 border-sigap-600 text-white hover:bg-sigap-700 hover:border-sigap-700; }
+  .btn-sm { @apply px-2.5 py-1 text-xs rounded-md; }
+  .inp { @apply rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-1.5 text-sm w-full
+         focus:outline-none focus:ring-2 focus:ring-sigap-500/50 focus:border-sigap-500; }
+  .label { @apply text-xs font-medium text-stone-500 dark:text-stone-400 mb-1 block; }
+  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .chip-click { @apply chip cursor-pointer border border-stone-300 dark:border-stone-700 hover:border-sigap-500 select-none; }
+  .chip-on { @apply border-sigap-600 bg-sigap-600 text-white hover:border-sigap-600; }
+  .tabel { @apply w-full text-sm; }
+  .tabel th { @apply text-left text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400 font-semibold py-2 px-3 border-b border-stone-200 dark:border-stone-800; }
+  .tabel td { @apply py-2 px-3 border-b border-stone-100 dark:border-stone-800/60 align-top; }
+  .tabel tr:hover td { @apply bg-stone-50 dark:bg-stone-800/40; }
+  .tblwrap { @apply overflow-x-auto -mx-4 md:-mx-5 px-4 md:px-5; }
+  .kpi-v { @apply text-2xl font-bold tabular-nums; }
+  .kpi-l { @apply text-[11px] uppercase tracking-wide text-stone-500 dark:text-stone-400; }
+  .pesan { @apply text-xs rounded-lg px-3 py-2 my-2; }
+  .pesan-ok { @apply pesan bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300; }
+  .pesan-galat { @apply pesan bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300; }
+  .muat { @apply text-sm text-stone-400 py-6 text-center; }
+}

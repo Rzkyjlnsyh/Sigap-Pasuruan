@@ -1,0 +1,931 @@
+{
+ "sumber": "Daftar \"Website OPD Pemerintah Kab. Pasuruan Tahun 2026\" (lembar dari pengguna, Nov 2026)",
+ "catatan": "58 baris dari daftar; 4 baris di_luar_daftar dipertahankan karena punya akun/riwayat atau wilayah resmi (Kecamatan Lumbang tidak tercantum; nomor 55 pada daftar terlewat). Akun Instagram & TikTok dari tab lembar yang sama; tab Facebook hanya berisi jumlah pengikut tanpa alamat akun. Situs bertanda situs_temuan: lembar menulis tidak ditemukan, tetapi situsnya aktif.",
+ "opd": [
+  {
+   "nama": "Pemerintah Kabupaten Pasuruan (akun utama)",
+   "jenis": "Pemkab",
+   "situs": "https://www.pasuruankab.go.id/",
+   "nama_situs": "Portal Pemkab Pasuruan",
+   "akun": [
+    "https://www.facebook.com/pemkabpasuruan",
+    "https://www.instagram.com/pemkabpasuruan/",
+    "https://www.youtube.com/@ILOVEPASTV",
+    "https://x.com/pemkabpasuruan_"
+   ],
+   "di_luar_daftar": true
+  },
+  {
+   "nama": "Bagian Organisasi",
+   "jenis": "Bagian Setda",
+   "situs": "https://bagorganisasi.pasuruankab.go.id/",
+   "nama_situs": "Bagian Organisasi Pemerintah Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/organisasikabpas",
+     "pengikut": 817
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Perekonomian, SDA dan Administrasi Pembangunan",
+   "jenis": "Bagian Setda",
+   "situs": "",
+   "nama_situs": "",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bagekbangkabpasuruan",
+     "pengikut": 545
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Hukum",
+   "jenis": "Bagian Setda",
+   "situs": "https://baghukum.pasuruankab.go.id/",
+   "nama_situs": "Bagian Hukum Sekretariat Daerah Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/baghukumsetdakabpas",
+     "pengikut": 452
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Tata Pemerintahan",
+   "jenis": "Bagian Setda",
+   "situs": "https://bagtapem.pasuruankab.go.id/",
+   "nama_situs": "Bagian Tata Pemerintahan Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bagiantapem.kabpasuruan",
+     "pengikut": 357
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Perencanaan dan Keuangan",
+   "jenis": "Bagian Setda",
+   "situs": "",
+   "nama_situs": "",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bag_perenkeu_kabpas",
+     "pengikut": 222
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Pengadaan Barang dan Jasa",
+   "jenis": "Bagian Setda",
+   "situs": "https://bpbj.pasuruankab.go.id/",
+   "nama_situs": "BPBJ Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bpbj_setdakabpas",
+     "pengikut": 732
+    },
+    {
+     "url": "https://www.tiktok.com/@bpbj_setdakabpas",
+     "pengikut": 121
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Umum dan Protokol",
+   "jenis": "Bagian Setda",
+   "situs": "",
+   "nama_situs": "",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bagianumum.kabpas",
+     "pengikut": 307
+    }
+   ]
+  },
+  {
+   "nama": "Bagian Kesejahteraan Rakyat",
+   "jenis": "Bagian Setda",
+   "situs": "",
+   "nama_situs": "",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bagiankesra_kabpas",
+     "pengikut": 396
+    },
+    {
+     "url": "https://www.tiktok.com/@bagiankesra_kabpas",
+     "pengikut": 123
+    }
+   ]
+  },
+  {
+   "nama": "Badan Penanggulangan Bencana Daerah",
+   "jenis": "Badan",
+   "situs": "https://bpbd.pasuruankab.go.id/",
+   "nama_situs": "BPBD Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bpbd_kab_pasuruan",
+     "pengikut": 2057
+    },
+    {
+     "url": "https://www.tiktok.com/@bpbdkabpasuruan",
+     "pengikut": 1197
+    }
+   ]
+  },
+  {
+   "nama": "Badan Kesatuan Bangsa dan Politik",
+   "jenis": "Badan",
+   "situs": "https://bakesbangpol.pasuruankab.go.id/",
+   "nama_situs": "Bakesbangpol Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bakesbangpolkab.pasuruan",
+     "pengikut": 543
+    }
+   ]
+  },
+  {
+   "nama": "Badan Keuangan dan Aset Daerah",
+   "jenis": "Badan",
+   "situs": "https://bkad.pasuruankab.go.id/",
+   "nama_situs": "BKAD Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bkadkabpas",
+     "pengikut": 556
+    },
+    {
+     "url": "https://www.tiktok.com/@bkadkabpas",
+     "pengikut": 802
+    }
+   ]
+  },
+  {
+   "nama": "Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah",
+   "jenis": "Badan",
+   "situs": "https://bapperida.pasuruankab.go.id/",
+   "nama_situs": "Bapperida Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bapperidakabpasuruan",
+     "pengikut": 823
+    },
+    {
+     "url": "https://www.tiktok.com/@bapperidakabpasuruan",
+     "pengikut": 417
+    }
+   ]
+  },
+  {
+   "nama": "Badan Pendapatan Daerah",
+   "jenis": "Badan",
+   "situs": "https://bapendapasuruanpemkab.com/",
+   "nama_situs": "Bapendapasuruanpemkab",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bapendakabpasuruan",
+     "pengikut": 421
+    },
+    {
+     "url": "https://www.tiktok.com/@bapendakabpasuruan",
+     "pengikut": 453
+    }
+   ]
+  },
+  {
+   "nama": "Badan Kepegawaian dan Pengembangan Sumber Daya Manusia",
+   "jenis": "Badan",
+   "situs": "https://bkpsdm.pasuruankab.go.id/",
+   "nama_situs": "Badan Kepegawaian dan Pengembangan Sumber Daya Manusia",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/bkpsdm.pasuruankab",
+     "pengikut": 8336
+    },
+    {
+     "url": "https://www.tiktok.com/@bkpsdmppi_data",
+     "pengikut": 593
+    }
+   ]
+  },
+  {
+   "nama": "Inspektorat Daerah",
+   "jenis": "Badan",
+   "situs": "https://inspektorat.pasuruankab.go.id/",
+   "nama_situs": "ITDA KABPAS",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/inspektoratkabpas",
+     "pengikut": 602
+    },
+    {
+     "url": "https://www.tiktok.com/@inspektorat.kabpas",
+     "pengikut": 238
+    }
+   ]
+  },
+  {
+   "nama": "Sekretariat DPRD",
+   "jenis": "Badan",
+   "situs": "https://setwandprd.pasuruankab.go.id/",
+   "nama_situs": "Sekretariat DPRD Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dprd_kabpasuruan",
+     "pengikut": 1282
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Sosial, Pemberdayaan Perempuan dan Perlindungan Anak",
+   "jenis": "Dinas",
+   "situs": "https://dinsos.pasuruankab.go.id/",
+   "nama_situs": "Dinas Sosial Pemberdayaan Perempuan, dan Perlindungan Anak Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dinsosp3a_kabpasuruan",
+     "pengikut": 1018
+    },
+    {
+     "url": "https://www.tiktok.com/@dinsosp3a_kabpasuruan",
+     "pengikut": 722
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Kependudukan dan Pencatatan Sipil",
+   "jenis": "Dinas",
+   "situs": "https://dispendukcapil.pasuruankab.go.id/",
+   "nama_situs": "Dukcapil Kab Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dukcapilkabpas_",
+     "pengikut": 8062
+    },
+    {
+     "url": "https://www.tiktok.com/@dukcapil.kabpas",
+     "pengikut": null
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Perhubungan",
+   "jenis": "Dinas",
+   "situs": "https://dishub.pasuruankab.go.id/",
+   "nama_situs": "Trasinfo Dinas Perhubungan Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dishubkabpas",
+     "pengikut": 5259
+    },
+    {
+     "url": "https://www.tiktok.com/@dishubkabpas_",
+     "pengikut": 3752
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Kebudayaan dan Pariwisata",
+   "jenis": "Dinas",
+   "situs": "https://disbudpar.pasuruankab.go.id/",
+   "nama_situs": "Dinas Kebudayaan dan Pariwisata Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/disbudparkabpas",
+     "pengikut": 3520
+    },
+    {
+     "url": "https://www.tiktok.com/@disbudparkabpas",
+     "pengikut": 1512
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Ketahanan Pangan, Pertanian dan Perikanan",
+   "jenis": "Dinas",
+   "situs": "https://disperta.pasuruankab.go.id/",
+   "nama_situs": "Dinas Ketahanan Pangan dan Pertanian",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dkp3kabpasuruan",
+     "pengikut": 1772
+    },
+    {
+     "url": "https://www.tiktok.com/@dkp3kabpasuruan",
+     "pengikut": 397
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Ketenagakerjaan",
+   "jenis": "Dinas",
+   "situs": "https://disnaker.pasuruankab.go.id/",
+   "nama_situs": "Hellowork Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/disnakerpasuruan",
+     "pengikut": 9344
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Perpustakaan dan Kearsipan",
+   "jenis": "Dinas",
+   "situs": "https://perpusarsip.pasuruankab.go.id/",
+   "nama_situs": "Dinas Perpustakaan dan Kearsipan Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/disperpusipkabpasuruan",
+     "pengikut": 998
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Sumber Daya Air, Bina Marga dan Bina Konstruksi",
+   "jenis": "Dinas",
+   "situs": "https://dsdabmbk.pasuruankab.go.id/",
+   "nama_situs": "DSDABMBK Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/binamargapasuruan",
+     "pengikut": 997
+    },
+    {
+     "url": "https://www.tiktok.com/@binamargapasuruan",
+     "pengikut": 2703
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Perumahan dan Kawasan Permukiman",
+   "jenis": "Dinas",
+   "situs": "https://dpkp.pasuruankab.go.id/",
+   "nama_situs": "Dinas Perumahan dan Kawasan Permukiman Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/disperkim_kabpasuruan",
+     "pengikut": 407
+    },
+    {
+     "url": "https://www.tiktok.com/@disperkimkab.pasuruan",
+     "pengikut": 406
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Kesehatan Daerah, Pengendalian Penduduk dan Keluarga Berencana",
+   "jenis": "Dinas",
+   "situs": "https://dinkes.pasuruankab.go.id/",
+   "nama_situs": "Dinas Kesehatan Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dinkesp2kbkabpas",
+     "pengikut": 1180
+    },
+    {
+     "url": "https://www.tiktok.com/@dinkesp2kbkabpas",
+     "pengikut": 697
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Lingkungan Hidup",
+   "jenis": "Dinas",
+   "situs": "https://dlh.pasuruankab.go.id/",
+   "nama_situs": "Dinas Lingkungan Hidup Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dlhkabupatenpasuruan",
+     "pengikut": 814
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Pendidikan",
+   "jenis": "Dinas",
+   "situs": "https://disdik.pasuruankab.go.id/",
+   "nama_situs": "Dinas Pendidikan Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.tiktok.com/@dispendik.pasuruan",
+     "pengikut": 3342
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Cipta Karya dan Tata Ruang",
+   "jenis": "Dinas",
+   "situs": "https://sdacktr.pasuruankab.go.id/",
+   "nama_situs": "Dinas CK & TR Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/cikatarukabpas",
+     "pengikut": 688
+    },
+    {
+     "url": "https://www.tiktok.com/@cikatarukabpasuruan",
+     "pengikut": 905
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Komunikasi dan Informatika",
+   "jenis": "Dinas",
+   "situs": "https://diskominfo.pasuruankab.go.id/",
+   "nama_situs": "Dinas Komunikasi dan Informatika Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/diskominfokabpas",
+     "pengikut": 3138
+    },
+    {
+     "url": "https://www.tiktok.com/@diskominfokabpas",
+     "pengikut": 241
+    }
+   ]
+  },
+  {
+   "nama": "Satuan Polisi Pamong Praja",
+   "jenis": "Dinas",
+   "situs": "https://satpolpp.pasuruankab.go.id/",
+   "nama_situs": "Satpol PP Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/satpolppkabpasuruan",
+     "pengikut": 1687
+    },
+    {
+     "url": "https://www.tiktok.com/@satpolppkabpasuruan",
+     "pengikut": 2680
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Pemuda dan Olahraga",
+   "jenis": "Dinas",
+   "situs": "https://pemudadisporapasuruan.info/",
+   "nama_situs": "Pemuda Dispora Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dispora.kab.pasuruanofficial",
+     "pengikut": null
+    },
+    {
+     "url": "https://www.tiktok.com/@dispora.pasuruan",
+     "pengikut": 763
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Koperasi Usaha Kecil Menengah Perindustrian dan Perdagangan",
+   "jenis": "Dinas",
+   "situs": "",
+   "nama_situs": "",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/diskoperindagkabpas",
+     "pengikut": 2815
+    },
+    {
+     "url": "https://www.tiktok.com/@diskoperindagkabpas",
+     "pengikut": 3563
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Pemberdayaan Masyarakat dan Desa",
+   "jenis": "Dinas",
+   "situs": "https://dpmd.pasuruankab.go.id/",
+   "nama_situs": "DPMD Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dpmdkabpas_official",
+     "pengikut": 396
+    },
+    {
+     "url": "https://www.tiktok.com/@dpmdkabpas",
+     "pengikut": 229
+    }
+   ]
+  },
+  {
+   "nama": "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
+   "jenis": "Dinas",
+   "situs": "https://dpmptsp.pasuruankab.go.id/",
+   "nama_situs": "DPMPTSP Kabupaten Pasuruan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/dpmptsp.pasuruankab",
+     "pengikut": 1406
+    },
+    {
+     "url": "https://www.tiktok.com/@dpmptsp.kabpasuruan",
+     "pengikut": 303
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Purwodadi",
+   "jenis": "Kecamatan",
+   "situs": "https://purwodadi.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Purwodadi",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan.purwodadiofficial",
+     "pengikut": 182
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan.purwodadi",
+     "pengikut": 44
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Tutur",
+   "jenis": "Kecamatan",
+   "situs": "https://tutur.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Tutur",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_tutur",
+     "pengikut": 1919
+    },
+    {
+     "url": "https://www.tiktok.com/@tutur.explore",
+     "pengikut": 2478
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "Kecamatan Tosari",
+   "jenis": "Kecamatan",
+   "situs": "https://tosari.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Tosari",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_tosari",
+     "pengikut": 1521
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatantosari",
+     "pengikut": 2110
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Pandaan",
+   "jenis": "Kecamatan",
+   "situs": "https://pandaan.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Pandaan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatanpandaan",
+     "pengikut": 232
+    },
+    {
+     "url": "https://www.tiktok.com/@kecpandaan18",
+     "pengikut": 1259
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "Kecamatan Pasrepan",
+   "jenis": "Kecamatan",
+   "situs": "https://pasrepan.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Pasrepan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_pasrepan",
+     "pengikut": 300
+    },
+    {
+     "url": "https://www.tiktok.com/@kec.pasrepan17",
+     "pengikut": 130
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Grati",
+   "jenis": "Kecamatan",
+   "situs": "https://grati.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Grati",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan.grati",
+     "pengikut": 521
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan.grati",
+     "pengikut": 427
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Sukorejo",
+   "jenis": "Kecamatan",
+   "situs": "https://sukorejo.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Sukorejo",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kec_sukorejo123",
+     "pengikut": 2293
+    },
+    {
+     "url": "https://www.tiktok.com/@kecsukorejo123",
+     "pengikut": 1630
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Rembang",
+   "jenis": "Kecamatan",
+   "situs": "https://rembang.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Rembang",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kec_rembang",
+     "pengikut": 245
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan.rembang1",
+     "pengikut": 70
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Pohjentrek",
+   "jenis": "Kecamatan",
+   "situs": "https://pohjentrek.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Pohjentrek",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecpohjentrek",
+     "pengikut": 471
+    },
+    {
+     "url": "https://www.tiktok.com/@kecpohjentrek",
+     "pengikut": 94
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Purwosari",
+   "jenis": "Kecamatan",
+   "situs": "https://purwosari.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Purwosari",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_purwosari",
+     "pengikut": 808
+    },
+    {
+     "url": "https://www.tiktok.com/@kec_purwosari",
+     "pengikut": 253
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "Kecamatan Gempol",
+   "jenis": "Kecamatan",
+   "situs": "https://gempol.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Gempol",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_gempol",
+     "pengikut": 530
+    },
+    {
+     "url": "https://www.tiktok.com/@kecgempol",
+     "pengikut": 99
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Kejayan",
+   "jenis": "Kecamatan",
+   "situs": "https://kejayan.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Kejayan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatankejayan_pasuruan",
+     "pengikut": 87
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan.kejayan",
+     "pengikut": 16
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Gondangwetan",
+   "jenis": "Kecamatan",
+   "situs": "https://gondangwetan.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Gondangwetan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kec_gondangwetan",
+     "pengikut": 426
+    },
+    {
+     "url": "https://www.tiktok.com/@kec.gondangwetan",
+     "pengikut": 519
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "Kecamatan Prigen",
+   "jenis": "Kecamatan",
+   "situs": "https://prigen.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Prigen",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_prigen",
+     "pengikut": 1105
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatanprigen",
+     "pengikut": 320
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Beji",
+   "jenis": "Kecamatan",
+   "situs": "https://beji.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Beji",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_beji",
+     "pengikut": 1738
+    },
+    {
+     "url": "https://www.tiktok.com/@bejirumahkita",
+     "pengikut": 1371
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Bangil",
+   "jenis": "Kecamatan",
+   "situs": "https://bangil.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Bangil",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatanbangil",
+     "pengikut": 653
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan_bangil6",
+     "pengikut": 1267
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Kraton",
+   "jenis": "Kecamatan",
+   "situs": "https://kraton.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Kraton",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_kraton",
+     "pengikut": 568
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatankraton",
+     "pengikut": 180
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Wonorejo",
+   "jenis": "Kecamatan",
+   "situs": "https://wonorejo.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Wonorejo",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kantorkecamatanwonorejo",
+     "pengikut": 27
+    },
+    {
+     "url": "https://www.tiktok.com/@kantorcamatwonorejo",
+     "pengikut": 768
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Lekok",
+   "jenis": "Kecamatan",
+   "situs": "https://lekok.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Lekok",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_lekok",
+     "pengikut": 574
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatanlekok07",
+     "pengikut": 374
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Rejoso",
+   "jenis": "Kecamatan",
+   "situs": "https://rejoso.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Rejoso",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatanrejoso",
+     "pengikut": 2108
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatan_rejoso",
+     "pengikut": 244
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Nguling",
+   "jenis": "Kecamatan",
+   "situs": "https://nguling.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Nguling",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_nguling_",
+     "pengikut": 135
+    },
+    {
+     "url": "https://www.tiktok.com/@kecnguling_pkkkecnguling",
+     "pengikut": 185
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "Kecamatan Winongan",
+   "jenis": "Kecamatan",
+   "situs": "https://kecamatan-winongan.id/",
+   "nama_situs": "Kecamatan Winongan",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatanwinongan",
+     "pengikut": 71
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Puspo",
+   "jenis": "Kecamatan",
+   "situs": "https://puspo.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Puspo",
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatanpuspo",
+     "pengikut": 412
+    }
+   ]
+  },
+  {
+   "nama": "Kecamatan Lumbang",
+   "jenis": "Kecamatan",
+   "situs": "https://lumbang.pasuruankab.go.id/",
+   "nama_situs": "Kecamatan Lumbang",
+   "di_luar_daftar": true,
+   "akun_daftar": [
+    {
+     "url": "https://www.instagram.com/kecamatan_lumbang",
+     "pengikut": 473
+    },
+    {
+     "url": "https://www.tiktok.com/@kecamatanlumbang",
+     "pengikut": 884
+    }
+   ],
+   "situs_temuan": true
+  },
+  {
+   "nama": "RSUD Grati",
+   "jenis": "RSUD",
+   "situs": "https://rsudgrati.pasuruankab.go.id",
+   "nama_situs": "RSUD Grati",
+   "di_luar_daftar": true
+  },
+  {
+   "nama": "RSUD Bangil",
+   "jenis": "RSUD",
+   "situs": "https://rsudbangil.pasuruankab.go.id",
+   "nama_situs": "RSUD Bangil",
+   "di_luar_daftar": true
+  }
+ ],
+ "perlu_konfirmasi": [
+  "Lembar menulis akun Dukcapil (dukcapilkabpas_) untuk Dinas Pendidikan — tidak dimasukkan, perlu konfirmasi"
+ ]
+}

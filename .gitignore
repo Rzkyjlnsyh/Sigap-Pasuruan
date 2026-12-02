@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.env
+data/sigap.db
+data/sigap.db-*
+data/backups/
+data/laporan/
+data/koran/
+data/media/
+data/raw/
+frontend/node_modules/
+frontend/dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# dokumen kerja internal (sengaja lokal saja)
+ANALISIS-REFRACTORING.md
+GOALS-VIDEO-vs-SISTEM.md
+ROADMAP.md
+ROADMAP-UI.md
+CHECKLIST-PROGRES.md
+shots-ui/
+video-analisis/
+*.mp4
+data/uji-*.db
+gate-*.txt

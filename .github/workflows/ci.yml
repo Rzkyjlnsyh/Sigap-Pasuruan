@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Pasang dependensi
+        run: pip install -e ".[dev]" pip-audit
+      - name: Lint (ruff)
+        run: ruff check app tests alembic/versions
+      - name: Tes (pytest)
+        run: pytest -q
+      - name: Audit dependensi
+        run: pip-audit -l --progress-spinner off
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Pasang dependensi
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck (tsc)
+        run: npm run typecheck
+      - name: Build (vite)
+        run: npm run build
+      - name: Audit dependensi produksi
+        run: npm audit --omit=dev --audit-level=high

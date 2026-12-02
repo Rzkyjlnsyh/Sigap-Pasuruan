@@ -1,0 +1,60 @@
+[project]
+name = "sigap-backend"
+version = "2.0.0"
+description = "SIGAP Pasuruan — Ruang Kendali Isu Publik (backend refactoring modern)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.28",
+    "feedparser>=6.0.11",
+    "beautifulsoup4>=4.12.3",
+    "lxml>=5.3",
+    "openpyxl>=3.1.5",
+    "apscheduler>=3.11,<4",
+    "python-multipart>=0.0.17",
+    "pyotp>=2.9",
+    "qrcode>=8",
+    "weasyprint>=63.0 ; sys_platform != 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+    "httpx",   # TestClient
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "RUF"]
+ignore = [
+    "S101",   # assert dipakai di tests
+    "S603", "S607",  # subprocess hanya untuk pg_dump/rsync cadangan dengan argumen tetap
+    "B008",   # FastAPI Depends() memang di default arg
+    "E501",   # baris panjang: pola regex taksonomi & teks Indonesia (dibaca, bukan dieksekusi math)
+    "RUF001", "RUF002",  # karakter '·' & '—' sengaja di teks UI Indonesia
+    "S324",   # sha1 HANYA untuk kunci cache LLM & dedupe — bukan keperluan kripto
+    "S110",   # try-except-pass di jalur audit/notifikasi: kegagalan tidak boleh membatalkan operasi
+    "S608",   # query dinamis hanya dari whitelist tabel internal
+    "S314",   # parsing XML XLSX internal (berkas terkontrol dari Google Sheet terverifikasi)
+    "RUF046", "RUF005",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

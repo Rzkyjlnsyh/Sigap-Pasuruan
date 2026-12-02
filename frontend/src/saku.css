@@ -1,0 +1,162 @@
+/* =====================================================================
+   Lapisan "Saku" — port tampilan & animasi dari repo-original/app/saku.css.
+   Hanya tampilan: cangkang mengambang, kartu lembut, pil menu meluncur,
+   animasi muncul blur-naik. Tidak mengubah data/alur.
+   Token Saku dipetakan ke kelas yang sudah dipakai halaman (.kartu, .btn,
+   .chip, .inp, .tabel, .kpi-v).
+   ===================================================================== */
+:root {
+  --sk-bg: #e9e7e4; --sk-shell: #f5f4f2; --sk-card: #ffffff; --sk-soft: #f1efec;
+  --sk-fg: #16130f; --sk-muted: #86807a; --sk-line: #e6e2dd; --sk-line-2: #efece8;
+  --sk-ink: #16130f; --sk-ink-fg: #ffffff;
+  --sk-accent: #e03318; --sk-accent-2: #ff8e52; --sk-accent-soft: #fde9df;
+  --sk-shadow: 0 1px 2px rgba(40,25,10,.05), 0 8px 24px rgba(40,25,10,.06);
+  --sk-shadow-hi: 0 2px 4px rgba(40,25,10,.05), 0 18px 40px rgba(40,25,10,.12);
+  --sk-ease: cubic-bezier(.2,.8,.2,1); --sk-ease-io: cubic-bezier(.65,0,.2,1);
+}
+.dark {
+  --sk-bg: #060607; --sk-shell: #0e0e10; --sk-card: #17171a; --sk-soft: #1f1f23;
+  --sk-fg: #f3f1ee; --sk-muted: #8e8a86; --sk-line: #29292e; --sk-line-2: #222226;
+  --sk-ink: #f3f1ee; --sk-ink-fg: #111111; --sk-accent-soft: #3a1e12;
+  --sk-shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  --sk-shadow-hi: 0 2px 4px rgba(0,0,0,.45), 0 18px 44px rgba(0,0,0,.55);
+}
+body {
+  background: var(--sk-bg) !important; color: var(--sk-fg);
+  transition: background-color .5s, color .5s;
+}
+
+/* ---------------- cangkang mengambang ---------------- */
+.sk-shell {
+  margin: 14px; height: calc(100vh - 28px); min-height: 0;
+  background: var(--sk-shell); border-radius: 28px; box-shadow: var(--sk-shadow);
+  padding: 14px; gap: 16px; transition: background-color .5s;
+}
+.sk-rail {
+  background: var(--sk-card) !important; border: 0 !important; border-radius: 24px !important;
+  box-shadow: var(--sk-shadow) !important; margin: 0 !important; padding: 14px 12px;
+  transition: width .3s var(--sk-ease-io), background-color .5s;
+}
+.sk-rail .sk-sec { color: var(--sk-muted) !important; font-size: 10px; font-weight: 700; letter-spacing: .14em; padding: 12px 14px 4px; }
+.sk-nav { position: relative; }
+.sk-link {
+  position: relative; z-index: 1; height: 40px; border: 0 !important; border-radius: 99px !important;
+  background: transparent !important; color: var(--sk-muted) !important; font-weight: 500;
+  transition: color .35s, background-color .25s;
+}
+.sk-link:hover { background: var(--sk-soft) !important; color: var(--sk-fg) !important; }
+.sk-link.on, .sk-link.on:hover { background: transparent !important; color: var(--sk-ink-fg) !important; font-weight: 600; }
+.sk-link svg { transition: transform .35s var(--sk-ease); }
+.sk-link:hover svg { transform: scale(1.08); }
+/* pil hitam peluncur — digerakkan Shell.tsx (FLIP sederhana) */
+.sk-pil {
+  position: absolute; left: 0; top: 0; width: 100%; height: 40px; border-radius: 99px;
+  background: var(--sk-ink); z-index: 0; pointer-events: none; opacity: 0;
+  transition: transform .5s var(--sk-ease-io), height .5s var(--sk-ease-io),
+              width .5s var(--sk-ease-io), left .5s var(--sk-ease-io), opacity .3s;
+}
+.sk-avatar { background: linear-gradient(140deg,#f7c9a9,#c9703f) !important; border: 0 !important; color: #fff !important; }
+
+/* ---------------- bilah atas: pil putih mengambang ---------------- */
+.sk-top {
+  background: transparent !important; border: 0 !important;
+  padding: 0 0 4px;
+}
+.sk-topbar { gap: 10px; }
+.sk-topbar h1 { font-size: clamp(22px,2.2vw,28px); font-weight: 600; letter-spacing: -.02em; }
+.sk-tools { display: flex; gap: 4px; background: var(--sk-card); padding: 5px; border-radius: 99px; box-shadow: var(--sk-shadow); }
+.iconbtn {
+  width: 34px; height: 34px; border-radius: 50% !important; border: 0 !important;
+  background: transparent !important; color: var(--sk-fg); box-shadow: none !important;
+  transition: background-color .25s, transform .2s;
+}
+.iconbtn:hover { background: var(--sk-soft) !important; color: var(--sk-fg) !important; }
+.iconbtn:active { transform: scale(.92); }
+.search-pil { background: var(--sk-card) !important; border: 0 !important; border-radius: 99px !important; box-shadow: var(--sk-shadow) !important; }
+
+/* ---------------- kartu ---------------- */
+.kartu {
+  background: var(--sk-card) !important; border: 0 !important; border-radius: 22px !important;
+  box-shadow: var(--sk-shadow) !important; padding: 18px !important;
+  transition: transform .35s var(--sk-ease), box-shadow .35s, background-color .5s;
+}
+.grid > .kartu:hover { transform: translateY(-4px); box-shadow: var(--sk-shadow-hi) !important; }
+.kartu-judul { border: 0 !important; font-size: 15px; font-weight: 700; letter-spacing: -.005em; margin-bottom: 12px; color: var(--sk-fg); }
+.kartu-judul .r { font-weight: 500; color: var(--sk-muted); }
+.kpi-v { font-size: 30px; font-weight: 700; letter-spacing: -.025em; }
+.kpi-l { color: var(--sk-muted); font-weight: 500; }
+
+/* ---------------- tabel ---------------- */
+.tblwrap { border: 0 !important; border-radius: 14px; }
+.tabel th {
+  background: var(--sk-soft) !important; border-bottom: 0 !important;
+  color: var(--sk-muted) !important; font-weight: 600;
+}
+.tabel th:first-child { border-radius: 10px 0 0 10px; }
+.tabel th:last-child { border-radius: 0 10px 10px 0; }
+.tabel td { border-color: var(--sk-line-2) !important; }
+.tabel tbody tr { transition: background-color .2s; }
+.tabel tbody tr:hover td { background: var(--sk-soft) !important; }
+
+/* ---------------- tombol, chip, input ---------------- */
+.btn {
+  border: 0 !important; border-radius: 99px !important; background: var(--sk-soft) !important;
+  color: var(--sk-fg) !important; font-weight: 600; transition: transform .2s, background-color .25s;
+}
+.btn:hover { background: var(--sk-line) !important; color: var(--sk-fg) !important; }
+.btn:active { transform: scale(.96); }
+.btn-pri { background: var(--sk-ink) !important; color: var(--sk-ink-fg) !important; }
+.btn-pri:hover { background: var(--sk-accent) !important; color: #fff !important; }
+.chip { border-radius: 99px !important; border: 1px solid var(--sk-line) !important; background: var(--sk-card); transition: background-color .25s, color .25s, transform .2s; }
+.chip-click:active { transform: scale(.95); }
+.chip-on { background: var(--sk-ink) !important; color: var(--sk-ink-fg) !important; border-color: transparent !important; }
+.inp {
+  border-radius: 12px !important; background: var(--sk-soft) !important;
+  border: 1px solid transparent !important; transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.inp:focus { background: var(--sk-card) !important; border-color: var(--sk-accent) !important; box-shadow: 0 0 0 3px var(--sk-accent-soft) !important; }
+.notice { border: 0 !important; border-radius: 16px !important; background: var(--sk-accent-soft) !important; color: var(--sk-fg) !important; }
+
+/* =====================================================================
+   ANIMASI
+   ===================================================================== */
+@keyframes sk-rv { from { opacity: 0; filter: blur(12px); transform: translateY(14px) scale(.985); } }
+@keyframes sk-grow { from { transform: scaleY(0); } }
+@keyframes sk-growx { from { transform: scaleX(0); } }
+@keyframes sk-out { to { opacity: 0; filter: blur(10px); transform: translateY(-6px); } }
+@keyframes sk-detak { 50% { box-shadow: 0 0 0 5px rgba(238,77,45,.18); } }
+
+/* muncul bertahap saat halaman dibuka: anak langsung <main> lalu isi .grid */
+.sk-view > * { animation: sk-rv .8s var(--sk-ease) both; }
+.sk-view > :nth-child(1) { animation-delay: 0ms; }
+.sk-view > :nth-child(2) { animation-delay: 70ms; }
+.sk-view > :nth-child(3) { animation-delay: 140ms; }
+.sk-view > :nth-child(4) { animation-delay: 210ms; }
+.sk-view > :nth-child(n+5) { animation-delay: 280ms; }
+.sk-view .grid > * { animation: sk-rv .8s var(--sk-ease) both 120ms; }
+.sk-view .grid > :nth-child(2) { animation-delay: 190ms; }
+.sk-view .grid > :nth-child(3) { animation-delay: 260ms; }
+.sk-view .grid > :nth-child(4) { animation-delay: 330ms; }
+.sk-view .grid > :nth-child(n+5) { animation-delay: 400ms; }
+.sk-view .spark i { transform-origin: bottom; animation: sk-grow .9s var(--sk-ease) both .35s; }
+.sk-view .bar-mini i { transform-origin: left; animation: sk-growx 1.3s var(--sk-ease) both .4s; }
+.dot-den { animation: sk-detak 2s ease-in-out infinite; }
+.sk-keluar { animation: sk-out .24s ease-in both; }
+
+/* ---------------- layar kecil & cetak ---------------- */
+@media (max-width: 820px) {
+  .sk-shell { margin: 0; height: auto; min-height: 100vh; border-radius: 0; padding: 8px; box-shadow: none; }
+  .sk-pil { display: none; }
+  .sk-link.on { background: var(--sk-ink) !important; }
+  .sk-tools { padding: 3px; }
+  .kartu { border-radius: 18px !important; padding: 14px !important; }
+  .kpi-v { font-size: 26px; }
+}
+@media print {
+  .sk-shell { margin: 0; height: auto; border-radius: 0; box-shadow: none; padding: 0; background: #fff; }
+  .kartu { box-shadow: none !important; border: 1px solid #ddd !important; }
+  * { animation: none !important; filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+}
