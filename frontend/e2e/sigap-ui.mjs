@@ -90,6 +90,11 @@ try {
   const aiChip = await halaman.locator('text=/kunci: ••••/').count()
   if (!aiChip) throw new Error('kartu Penyedia AI tidak menampilkan kunci tersamar')
   ok('Pengaturan: kartu Penyedia AI tampil dengan kunci tersamar')
+  const tabCount = await halaman.getByRole('tab').count()
+  if (tabCount !== 5) throw new Error(`tab pengaturan harus 5, dapat ${tabCount}`)
+  await halaman.getByRole('tab', { name: 'Akun & Keamanan' }).click()
+  await tungguTeks('Autentikasi dua faktor')
+  ok('Pengaturan: 5 tab, pindah ke Akun & Keamanan tampil MFA')
 
   // ---------- 5. tema berganti (gelap ↔ terang)
   await halaman.goto(`${BASE}/`)

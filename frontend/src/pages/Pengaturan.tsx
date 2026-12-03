@@ -5,21 +5,67 @@ import { useSesi } from '../App'
 
 const PERAN = ['admin', 'analis', 'operator', 'pimpinan', 'opd']
 
+const TAB = [
+  { id: 'ai', label: 'Penyedia AI', ket: 'Model bahasa untuk pelabelan otomatis (sentimen, urgensi, topik, lokasi).' },
+  { id: 'notif', label: 'Notifikasi', ket: 'Ke mana peringatan penting dikirim: email, Telegram, WhatsApp.' },
+  { id: 'akun', label: 'Akun & Keamanan', ket: 'Pengguna dasbor, peran, sandi, dan autentikasi dua faktor.' },
+  { id: 'katalog', label: 'Katalog & Sistem', ket: 'Taksonomi isu, ambang operasional, dan jadwal pipeline.' },
+  { id: 'audit', label: 'Jejak Audit', ket: 'Catatan perubahan siapa-mengapa, berantai hash (tamper-evident).' },
+] as const
+
+type IdTab = (typeof TAB)[number]['id']
+
 export default function Pengaturan() {
   const { saya, bolehUbah } = useSesi()
   const admin = bolehUbah('pengaturan')
+  const [tab, setTab] = useState<IdTab>(() => {
+    const h = window.location.hash.replace('#', '')
+    return (TAB.some((t) => t.id === h) ? h : 'ai') as IdTab
+  })
+
+  useEffect(() => {
+    window.location.hash = tab
+  }, [tab])
+
+  const aktif = TAB.find((t) => t.id === tab)!
+
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-bold">Pengaturan & Audit</h1>
-      <PenyediaAI admin={admin} />
-      <KanalNotifikasi admin={admin} />
-      <KartuMFA />
-      {admin && <KelolaPengguna saya={saya} />}
-      <GantiSandiSaya />
-      {admin && <KategoriAdmin />}
-      <PengaturanTabel admin={admin} />
-      {admin && <JobPanel />}
-      <AuditTabel />
+      <div className="flex items-baseline justify-between flex-wrap gap-2">
+        <h1 className="text-lg font-bold">Pengaturan & Audit</h1>
+        <span className="text-xs text-stone-500">5 bagian · pilih tab, tidak perlu menggulir panjang</span>
+      </div>
+
+      <div className="kartu !p-2 sticky top-16 z-10">
+        <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 overflow-x-auto">
+          {TAB.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+              className={`btn btn-sm whitespace-nowrap ${tab === t.id ? 'btn-pri' : ''}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-xs text-stone-500 -mt-2">{aktif.ket}</p>
+
+      {tab === 'ai' && <PenyediaAI admin={admin} />}
+      {tab === 'notif' && <KanalNotifikasi admin={admin} />}
+      {tab === 'akun' && (
+        <>
+          <KartuMFA />
+          <GantiSandiSaya />
+          {admin && <KelolaPengguna saya={saya} />}
+        </>
+      )}
+      {tab === 'katalog' && (
+        <>
+          {admin && <KategoriAdmin />}
+          <PengaturanTabel admin={admin} />
+          {admin && <JobPanel />}
+        </>
+      )}
+      {tab === 'audit' && <AuditTabel />}
     </div>
   )
 }
@@ -279,13 +325,19 @@ function PengaturanTabel({ admin }: { admin: boolean }) {
   const [items, setItems] = useState<PengaturanItem[]>([])
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
   const [kat, setKat] = useState('semua')
+  const [cari, setCari] = useState('')
   useEffect(() => { api.get<{ items: PengaturanItem[] }>('/api/v1/admin/pengaturan').then((j) => setItems(j.items)).catch(() => {}) }, [])
   const kategori = Array.from(new Set(items.map((i) => i.kategori)))
-  const tampil = kat === 'semua' ? items : items.filter((i) => i.kategori === kat)
+  const q = cari.trim().toLowerCase()
+  const tampil = items
+    .filter((i) => kat === 'semua' || i.kategori === kat)
+    .filter((i) => !q || `${i.kunci} ${i.catatan} ${i.kategori}`.toLowerCase().includes(q))
   return (
     <div className="kartu">
       <h3 className="kartu-judul">Parameter operasional <span className="r">berlaku pada pipeline berikutnya</span></h3>
-      <div className="flex gap-1.5 flex-wrap mb-3">
+      <div className="flex gap-1.5 flex-wrap items-center mb-3">
+        <input className="inp max-w-56 !py-1 !text-xs" placeholder="Cari parameter…" value={cari}
+          onChange={(e) => setCari(e.target.value)} aria-label="Cari parameter" />
         <button className={kat === 'semua' ? 'chip chip-on' : 'chip chip-click'} onClick={() => setKat('semua')}>semua</button>
         {kategori.map((k) => <button key={k} className={kat === k ? 'chip chip-on' : 'chip chip-click'} onClick={() => setKat(k)}>{k}</button>)}
       </div>
@@ -313,6 +365,7 @@ function PengaturanTabel({ admin }: { admin: boolean }) {
           </tr>
         ))}</tbody>
       </table></div>
+      {!tampil.length && <div className="muat">Tidak ada parameter yang cocok.</div>}
     </div>
   )
 }
@@ -423,8 +476,8 @@ function PenyediaAI({ admin }: { admin: boolean }) {
     catch (err) { setPesan({ ok: false, teks: (err as Error).message }) }
   }
 
-  const warna = k?.siap ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-    : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+  const warna = k?.siap ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
 
   return (
     <div className="kartu">
