@@ -40,6 +40,9 @@ class Settings(BaseSettings):
 
     # ---- sesi & keamanan
     session_hours: int = 12
+    # pembatas laju (bisa dilonggarkan saat uji lokal lewat SIGAP_BATAS_*)
+    batas_login: int = 10                 # percobaan login per 15 menit per IP
+    batas_api: int = 240                  # permintaan API per menit per IP
     cookie_name: str = "sigap_sesi"
     cookie_secure: bool = True                  # hanya kirim via HTTPS (dimatikan saat dev lokal)
     cors_origins: list[str] = []                # kosong = same-origin saja (produksi)

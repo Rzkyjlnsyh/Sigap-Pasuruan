@@ -62,10 +62,6 @@ def model_aktif(amb: dict[str, Any] | None = None) -> str:
     return dari_db or get_settings().llm_model.strip() or MODEL_CADANGAN
 
 
-def _url_llm() -> str:
-    return get_settings().llm_api_url.strip()
-
-
 def hash_teks(judul: str, ringkas: str) -> str:
     return hashlib.sha1(norm(f"{judul} {ringkas or ''}").encode("utf-8")).hexdigest()
 
@@ -96,14 +92,20 @@ def _catat(s: OrmSession, tugas: str, model: str, jumlah: int, tm: int, tk: int,
 
 
 def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: str = "pipeline") -> tuple[list[dict], str | None]:
-    """Kirim satu batch. Kembalikan (hasil_valid, galat). Galat berisi pesan bila gagal."""
-    st = get_settings()
-    key = st.llm_api_key
+    """Kirim satu batch. Kembalikan (hasil_valid, galat). Galat berisi pesan bila gagal.
+
+    Konfigurasi diambil dari panel (`pengaturan.llm_provider_*`) lebih dulu, lalu env.
+    """
+    from app.services import ai_provider
+
+    k = ai_provider.konfigurasi(s) if s is not None else None
+    key = (k.kunci if k else get_settings().llm_api_key) or ""
+    url = (k.url if k else get_settings().llm_api_url) or ""
     if not key:
         return [], "kunci LLM tidak tersedia"
-    if not st.llm_api_url:
+    if not url:
         return [], "alamat LLM belum diatur (SIGAP_LLM_API_URL)"
-    model = model_aktif(amb)
+    model = str(amb.get("llm_model") or "").strip() or (k.model if k else get_settings().llm_model) or MODEL_CADANGAN
     katalog = "\n".join(
         f"{n + 1}. {b['judul'][:180]} | {(b['ringkas'] or '')[:220]} | {b['media']}"
         for n, b in enumerate(batch)
@@ -120,7 +122,7 @@ def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: st
     }
     try:
         with httpx.Client(timeout=180.0) as klien:
-            r = klien.post(_url_llm(), json=body, headers={"Authorization": f"Bearer {key}"})
+            r = klien.post(url, json=body, headers={"Authorization": f"Bearer {key}"})
         if r.status_code != 200:
             _catat(s, "klasifikasi", model, len(batch), 0, 0, 0, "gagal", f"HTTP {r.status_code} {r.text[:150]}", aktor)
             return [], f"HTTP {r.status_code}"

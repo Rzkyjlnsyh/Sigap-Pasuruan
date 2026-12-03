@@ -8,6 +8,7 @@ import {
 import { useSesi } from '../App'
 import { api, fmtTanggal, fmtWaktu } from '../api/client'
 import { pasangSaku } from '../lib/saku'
+import { gantiTemaBertetes, keluarLalu } from '../lib/tema'
 
 /** Struktur & nama menu persis video demo; badge diambil dari /nav-badges. */
 const MENU: { grup: string; item: { ke: string; label: string; ikon: LucideIcon; akhir?: boolean; badge?: keyof Badge }[] }[] = [
@@ -47,6 +48,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
   const [lisensi, setLisensi] = useState<Lisensi | null>(null)
   const [cari, setCari] = useState('')
   const navRef = useRef<HTMLElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
   const pilRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -69,6 +71,12 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
     const isi = document.querySelector<HTMLElement>('main')
     return isi ? pasangSaku(isi) : undefined
   }, [])
+
+  function pindah(e: React.MouseEvent, ke: string) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault()
+    keluarLalu(mainRef.current, () => nav(ke))
+  }
 
   async function cariSekarang(e: React.FormEvent) {
     e.preventDefault()
@@ -97,7 +105,8 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
             <div key={g.grup}>
               <div className="sk-sec px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider">{g.grup}</div>
               {g.item.map((m) => (
-                <NavLink key={m.ke} to={m.ke} end={m.akhir} className={({ isActive }) =>
+                <NavLink key={m.ke} to={m.ke} end={m.akhir} onClick={(e) => pindah(e, m.ke)}
+                  className={({ isActive }) =>
                   `sk-link flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm mb-0.5 ${isActive ? 'on' : ''}`}>
                   <m.ikon className="w-4 h-4 shrink-0 opacity-80" aria-hidden />
                   <span className="flex-1">{m.label}</span>
@@ -144,7 +153,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
                     </span>
                   )}
                   <div className="sk-tools">
-                    <button className="btn btn-sm" onClick={setGelap} title="Ganti tema" aria-label="Ganti tema">
+                    <button className="btn btn-sm" onClick={(e) => gantiTemaBertetes(e.currentTarget, setGelap)} title="Ganti tema" aria-label="Ganti tema">
                       {gelap ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                     </button>
                     <button className="btn btn-sm" onClick={() => window.print()} title="Cetak" aria-label="Cetak">
@@ -166,7 +175,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
                   ))}
                 </div>
               </header>
-              <main className="sk-view flex-1 p-4 md:p-6 max-w-[1500px] w-full mx-auto">
+              <main ref={mainRef} className="sk-view flex-1 p-4 md:p-6 max-w-[1500px] w-full mx-auto">
                 <Outlet />
               </main>
         <footer className="px-4 py-3 text-[11px] text-stone-400 border-t border-stone-200 dark:border-stone-800">

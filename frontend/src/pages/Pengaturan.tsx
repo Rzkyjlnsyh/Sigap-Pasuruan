@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, fmtWaktu } from '../api/client'
-import type { AuditItem, Kategori, PengaturanItem, Pengguna, Saya } from '../api/types'
+import type { AuditItem, Kategori, KonfigurasiAI, PengaturanItem, Pengguna, Saya } from '../api/types'
 import { useSesi } from '../App'
 
 const PERAN = ['admin', 'analis', 'operator', 'pimpinan', 'opd']
@@ -11,6 +11,7 @@ export default function Pengaturan() {
   return (
     <div className="space-y-4">
       <h1 className="text-lg font-bold">Pengaturan & Audit</h1>
+      <PenyediaAI admin={admin} />
       <KanalNotifikasi admin={admin} />
       <KartuMFA />
       {admin && <KelolaPengguna saya={saya} />}
@@ -375,6 +376,91 @@ function AuditTabel() {
         ))}</tbody>
       </table></div>
       {!items.length && <div className="muat">Belum ada jejak audit.</div>}
+    </div>
+  )
+}
+
+
+/** Penyedia AI (LLM) — diisi tim yang menyewakan; kunci disimpan terenkripsi. */
+function PenyediaAI({ admin }: { admin: boolean }) {
+  const [k, setK] = useState<KonfigurasiAI | null>(null)
+  const [url, setUrl] = useState('')
+  const [model, setModel] = useState('')
+  const [kunci, setKunci] = useState('')
+  const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
+  const [sibuk, setSibuk] = useState<'simpan' | 'uji' | null>(null)
+
+  const muat = useCallback(() => {
+    api.get<KonfigurasiAI>('/api/v1/admin/ai').then((j) => {
+      setK(j); setUrl(j.url); setModel(j.model)
+    }).catch(() => {})
+  }, [])
+  useEffect(() => { muat() }, [muat])
+
+  async function uji() {
+    setPesan(null); setSibuk('uji')
+    try {
+      const j = await api.post<{ ok: boolean; pesan: string }>('/api/v1/admin/ai/uji',
+        { url, model, kunci: kunci || undefined })
+      setPesan({ ok: j.ok, teks: j.pesan })
+    } catch (err) { setPesan({ ok: false, teks: (err as Error).message }) }
+    finally { setSibuk(null) }
+  }
+
+  async function simpan(e: React.FormEvent) {
+    e.preventDefault(); setPesan(null); setSibuk('simpan')
+    try {
+      const j = await api.post<KonfigurasiAI>('/api/v1/admin/ai', { url, model, kunci })
+      setK(j); setKunci('')
+      setPesan({ ok: true, teks: 'Penyedia AI tersimpan. Pipeline berikutnya memakai konfigurasi ini.' })
+    } catch (err) { setPesan({ ok: false, teks: (err as Error).message }) }
+    finally { setSibuk(null) }
+  }
+
+  async function hapusKunci() {
+    if (!window.confirm('Hapus kunci API? Pelabelan AI berhenti sampai kunci diisi lagi.')) return
+    try { setK(await api.delete<KonfigurasiAI>('/api/v1/admin/ai/kunci')); setPesan({ ok: true, teks: 'Kunci dihapus.' }) }
+    catch (err) { setPesan({ ok: false, teks: (err as Error).message }) }
+  }
+
+  const warna = k?.siap ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+    : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+
+  return (
+    <div className="kartu">
+      <h3 className="kartu-judul">Penyedia AI <span className="r">
+        {k ? (k.siap ? `aktif · ${k.model} · dari ${k.sumber}` : 'belum siap — pelabelan AI mati, leksikon tetap jalan') : 'memuat…'}
+      </span></h3>
+      {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
+      {k && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 text-xs">
+          <span className={`chip ${warna}`}>{k.siap ? 'siap' : 'tidak siap'}</span>
+          <span className="chip">kunci: {k.kunci_ada ? k.kunci_samar : 'belum diisi'}</span>
+          <span className="text-stone-500">Kunci disimpan terenkripsi; tidak pernah dikirim balik ke peramban.</span>
+        </div>
+      )}
+      {admin ? (
+        <form onSubmit={simpan} className="grid md:grid-cols-12 gap-2 items-end">
+          <label className="md:col-span-5"><span className="label">Alamat API (OpenAI-compatible)</span>
+            <input className="inp" value={url} onChange={(e) => setUrl(e.target.value)} required
+              placeholder="https://api.deepseek.com/chat/completions" /></label>
+          <label className="md:col-span-3"><span className="label">Model</span>
+            <input className="inp" value={model} onChange={(e) => setModel(e.target.value)} required
+              placeholder="deepseek-chat" /></label>
+          <label className="md:col-span-2"><span className="label">Kunci API</span>
+            <input className="inp" type="password" value={kunci} onChange={(e) => setKunci(e.target.value)}
+              placeholder={k?.kunci_ada ? 'biarkan kosong = tetap' : 'sk-…'} autoComplete="off" /></label>
+          <div className="md:col-span-2 flex gap-1">
+            <button className="btn btn-sm btn-pri" disabled={sibuk !== null}>{sibuk === 'simpan' ? '…' : 'Simpan'}</button>
+            <button type="button" className="btn btn-sm" onClick={uji} disabled={sibuk !== null}>{sibuk === 'uji' ? '…' : 'Uji'}</button>
+            {k?.kunci_ada && <button type="button" className="btn btn-sm" onClick={hapusKunci}>Hapus</button>}
+          </div>
+        </form>
+      ) : (
+        <div className="pesan bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+          Hanya admin yang dapat mengubah penyedia AI.
+        </div>
+      )}
     </div>
   )
 }

@@ -66,7 +66,18 @@ class RateLimiter:
 
 
 # Pembatas global proses — dipakai middleware & endpoint login.
-# Login: 10 percobaan / 15 menit / IP (selaras penahanan IP repo lama).
-# API umum: 240 permintaan / menit / IP.
-limiter_login = RateLimiter(maks=10, detik=900)
-limiter_api = RateLimiter(maks=240, detik=60)
+# Nilai bawaan: login 10 percobaan / 15 menit / IP, API 240 permintaan / menit / IP.
+# Bisa diubah lewat environment (SIGAP_BATAS_LOGIN / SIGAP_BATAS_API) tanpa mengubah kode.
+def _batas() -> tuple[int, int]:
+    try:
+        from app.config import get_settings
+
+        st = get_settings()
+        return max(1, int(st.batas_login)), max(1, int(st.batas_api))
+    except Exception:      # konfigurasi rusak tidak boleh mematikan aplikasi
+        return 10, 240
+
+
+_batas_login, _batas_api = _batas()
+limiter_login = RateLimiter(maks=_batas_login, detik=900)
+limiter_api = RateLimiter(maks=_batas_api, detik=60)

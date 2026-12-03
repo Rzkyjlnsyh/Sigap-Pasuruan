@@ -31,14 +31,14 @@ try {
 
   // ---------- 2. login salah → pesan
   await halaman.getByLabel('Nama pengguna').fill('admin')
-  await halaman.getByLabel('Kata sandi').fill('SandiSalah999')
+  await halaman.getByLabel('Kata sandi', { exact: true }).fill('SandiSalah999')
   await halaman.getByRole('button', { name: 'Masuk' }).click()
   await tungguTeks('Nama pengguna atau kata sandi salah.')
   ok('login salah ditolak dengan pesan')
   await halaman.screenshot({ path: `${SHOT}/02-masuk-galat.png` })
 
   // ---------- 3. login benar → Ruang Kendali
-  await halaman.getByLabel('Kata sandi').fill('SandiUjiUI123')
+  await halaman.getByLabel('Kata sandi', { exact: true }).fill('SandiUjiUI123')
   await halaman.getByRole('button', { name: 'Masuk' }).click()
   await halaman.waitForURL(`${BASE}/`)
   await tungguTeks('Berita 30 hari')
@@ -67,6 +67,14 @@ try {
     await halaman.screenshot({ path: `${SHOT}/04-${rute.replace(/\//g, '') || 'home'}.png` })
   }
 
+  // ---------- 3b. halaman masuk: latar beranimasi + kartu kaca
+  await halaman.goto(`${BASE}/masuk`)
+  await halaman.waitForSelector('.sk-gcard')
+  const blob = await halaman.locator('.sk-blob').count()
+  const petak = await halaman.locator('.sk-petak').count()
+  if (blob !== 3 || petak !== 1) throw new Error(`latar masuk tidak lengkap (blob=${blob}, petak=${petak})`)
+  ok(`halaman masuk: kartu kaca + ${blob} blob + petak beranimasi`)
+
   // ---------- 4b. panel Website OPD (daftar 57 situs dari seed 2026)
   await halaman.goto(`${BASE}/sumber`)
   await tungguTeks('Website resmi OPD')
@@ -74,6 +82,14 @@ try {
   const jumlahBaris = await halaman.locator('table >> text=pasuruankab.go.id').count()
   if (jumlahBaris < 10) throw new Error(`panel website OPD hanya ${jumlahBaris} baris`)
   ok(`panel Website OPD tampil (${jumlahBaris} baris alamat resmi)`)
+
+  // ---------- 4c. kartu Penyedia AI (kunci tersamar)
+  await halaman.goto(`${BASE}/pengaturan`)
+  await tungguTeks('Penyedia AI')
+  await halaman.waitForSelector('text=/kunci: ••••/', { timeout: 20000 })   // kartu diisi async
+  const aiChip = await halaman.locator('text=/kunci: ••••/').count()
+  if (!aiChip) throw new Error('kartu Penyedia AI tidak menampilkan kunci tersamar')
+  ok('Pengaturan: kartu Penyedia AI tampil dengan kunci tersamar')
 
   // ---------- 5. tema berganti (gelap ↔ terang)
   await halaman.goto(`${BASE}/`)

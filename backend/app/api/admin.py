@@ -312,6 +312,63 @@ def uji_situs_opd(situs_id: int, request: Request, aktor: Aktor = Depends(butuh_
     }
 
 
+# ================================================================ penyedia AI
+@router.get("/ai")
+def konfigurasi_ai(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(get_db_session)):
+    """Ringkasan penyedia AI aktif (kunci disamarkan)."""
+    from app.services import ai_provider
+
+    return ai_provider.ringkasan(s)
+
+
+class AIIn(BaseModel):
+    url: str = Field(min_length=8, max_length=300)
+    model: str = Field(min_length=1, max_length=80)
+    kunci: str = Field(default="", max_length=300)   # kosong = pertahankan yang tersimpan
+
+
+@router.post("/ai")
+def simpan_ai(badan: AIIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+              s: OrmSession = Depends(get_db_session)):
+    from app.core.security import url_aman
+    from app.services import ai_provider
+
+    if not url_aman(badan.url):
+        raise HTTPException(400, "Alamat API harus http(s).")
+    hasil = ai_provider.simpan(s, badan.url, badan.model, badan.kunci.strip() or None)
+    audit_aman(s, aktor.username, "ubah_penyedia_ai", badan.model, None,
+               f"{badan.url} · kunci {'diganti' if badan.kunci else 'dipertahankan'}", ip_klien(request))
+    return hasil
+
+
+@router.delete("/ai/kunci")
+def hapus_kunci_ai(request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+                   s: OrmSession = Depends(get_db_session)):
+    from app.services import ai_provider
+
+    hasil = ai_provider.hapus_kunci(s)
+    audit_aman(s, aktor.username, "hapus_kunci_ai", "penyedia AI", None, None, ip_klien(request))
+    return hasil
+
+
+class AIUjiIn(BaseModel):
+    url: str | None = Field(default=None, max_length=300)
+    model: str | None = Field(default=None, max_length=80)
+    kunci: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/ai/uji")
+def uji_ai(badan: AIUjiIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+           s: OrmSession = Depends(get_db_session)):
+    """Uji koneksi ke penyedia AI memakai nilai yang dikirim (belum tentu tersimpan)."""
+    from app.services import ai_provider
+
+    hasil = ai_provider.uji(s, badan.url, badan.model, badan.kunci)
+    audit_aman(s, aktor.username, "uji_penyedia_ai", badan.model or "-", None,
+               "ok" if hasil.get("ok") else str(hasil.get("pesan"))[:200], ip_klien(request))
+    return hasil
+
+
 # ================================================================ pengaturan
 @router.get("/pengaturan")
 def daftar_pengaturan(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(get_db_session)):
@@ -337,7 +394,13 @@ def simpan(nilai_in: SetIn, request: Request, aktor: Aktor = Depends(butuh_peran
     except KeyError:
         raise HTTPException(404, f"pengaturan tidak dikenal: {nilai_in.kunci}") from None
     s.commit()
-    return {"pesan": f"{nilai_in.kunci} diperbarui. Berlaku pada pipeline berikutnya."}
+    pesan = f"{nilai_in.kunci} diperbarui. Berlaku pada pipeline berikutnya."
+    if nilai_in.kunci.startswith("jadwal_"):
+        from app.scheduler import jadwal_ulang
+
+        if jadwal_ulang():
+            pesan = f"{nilai_in.kunci} diperbarui dan jadwal dijalankan ulang sekarang."
+    return {"pesan": pesan}
 
 
 class TambahSetIn(BaseModel):

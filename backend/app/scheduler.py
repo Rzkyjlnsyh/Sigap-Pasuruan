@@ -87,17 +87,8 @@ def _cadangan(s):
     bk(s)
 
 
-def mulai_scheduler() -> None:
-    global _SCHEDULER
-    if _SCHEDULER is not None:
-        return
-    s = session()
-    try:
-        amb = ambang(s)
-    finally:
-        s.close()
-    sch = BackgroundScheduler(timezone="Asia/Jakarta")
-
+def _pasang_job(sch: BackgroundScheduler, amb: dict) -> None:
+    """Daftarkan seluruh job dari pengaturan (dipakai saat mulai & saat jadwal diubah)."""
     for cron in jadwal_ke_cron(str(amb.get("jadwal_pipeline", "06:00,17:00"))):
         sch.add_job(_job("pipeline")(_pipeline), CronTrigger.from_crontab(cron), id=f"pipeline-{cron}")
     for cron in jadwal_ke_cron(str(amb.get("jadwal_laporan", "06:20"))):
@@ -113,9 +104,37 @@ def mulai_scheduler() -> None:
     for cron in jadwal_ke_cron(str(amb.get("jadwal_lembar", "04:15,16:15"))):
         sch.add_job(_job("lembar")(_lembar), CronTrigger.from_crontab(cron), id=f"lembar-{cron}")
 
+
+def mulai_scheduler() -> None:
+    global _SCHEDULER
+    if _SCHEDULER is not None:
+        return
+    s = session()
+    try:
+        amb = ambang(s)
+    finally:
+        s.close()
+    sch = BackgroundScheduler(timezone="Asia/Jakarta")
+    _pasang_job(sch, amb)
     sch.start()
     _SCHEDULER = sch
     log.info("scheduler siap: %d job", len(sch.get_jobs()))
+
+
+def jadwal_ulang() -> bool:
+    """Terapkan perubahan `jadwal_*` tanpa restart proses. False bila scheduler mati."""
+    global _SCHEDULER
+    if _SCHEDULER is None:
+        return False
+    s = session()
+    try:
+        amb = ambang(s)
+    finally:
+        s.close()
+    _SCHEDULER.remove_all_jobs()
+    _pasang_job(_SCHEDULER, amb)
+    log.info("jadwal dimuat ulang: %d job", len(_SCHEDULER.get_jobs()))
+    return True
 
 
 def hentikan_scheduler() -> None:

@@ -387,3 +387,13 @@ export interface SitusOpdRingkas {
   belum_dicek: number
   berita_masuk: number
 }
+
+export interface KonfigurasiAI {
+  url: string
+  model: string
+  siap: boolean
+  sumber: 'panel' | 'environment' | 'bawaan'
+  kunci_samar: string
+  kunci_ada: boolean
+  dapat_diubah: boolean
+}

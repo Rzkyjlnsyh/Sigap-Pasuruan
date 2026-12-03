@@ -30,7 +30,7 @@ export default function RuangKendali() {
         <span className="text-xs text-stone-500">sinkron terakhir {fmtWaktu(r.sinkron.terakhir)} ({r.sinkron.status ?? '—'})</span>
       </div>
 
-      <div className="kartu flex gap-3 items-start !bg-sigap-50/60 dark:!bg-sigap-900/10 border-sigap-200 dark:border-sigap-900">
+      <div className="kartu flex flex-col sm:flex-row gap-2 sm:gap-3 items-start !bg-sigap-50/60 dark:!bg-sigap-900/10 border-sigap-200 dark:border-sigap-900">
         <span className="chip bg-sigap-600 text-white shrink-0">Data nyata, bukan contoh</span>
         <p className="text-xs text-stone-600 dark:text-stone-400 m-0">
           {r.jumlah_total.toLocaleString('id-ID')} berita tersimpan (rentang {fmtTanggal(r.rentang.awal)} – {fmtTanggal(r.rentang.akhir)});

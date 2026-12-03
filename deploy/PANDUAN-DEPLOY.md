@@ -23,6 +23,8 @@ SIGAP_HOSTS=sigap.pasuruankab.go.id
 SIGAP_LLM_API_URL=https://api.deepseek.com/chat/completions   # OpenAI-compatible
 SIGAP_LLM_API_KEY=...            # kosong = label AI mati (leksikon tetap jalan)
 SIGAP_LLM_MODEL=deepseek-chat
+SIGAP_BATAS_LOGIN=10            # percobaan login / 15 menit / IP
+SIGAP_BATAS_API=240            # permintaan API / menit / IP
 SIGAP_YOUTUBE_API_KEY=...       # opsional
 SIGAP_TELEGRAM_TOKEN=...        # opsional
 SIGAP_LISENSI_KLIEN="Pemerintah Kabupaten Pasuruan"   # opsional (chip lisensi topbar)
@@ -74,3 +76,15 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - Batas laju ganda: nginx `limit_req` + middleware app.
 - Audit append-only; cadangan harian otomatis teruji-pulih; retensi dikonfigurasi dari panel.
 - Perbarui dependensi berkala (`pip-audit`, `npm audit`) — OWASP A03:2025 supply chain.
+
+## Penyedia AI & jadwal crawler (tanpa deploy ulang)
+
+- Admin membuka **Pengaturan → Penyedia AI**, mengisi alamat API (OpenAI-compatible),
+  model, dan kunci. Kunci disimpan **terenkripsi** (HMAC-SHA256 keystream + tag) dan
+  tidak pernah dikirim balik ke peramban; UI hanya menampilkan `••••<4 karakter terakhir>`.
+- Tombol **Uji** memanggil provider dengan prompt kecil (maks 8 token) sebelum disimpan.
+- Perubahan `jadwal_*` di **Pengaturan** langsung memuat ulang APScheduler
+  (`scheduler.jadwal_ulang()`), tidak perlu restart layanan.
+- Sumber berita (RSS/HTML) dan akun sosmed dikelola dari **Sumber & Kanal** dan
+  **Kata Kunci & Akun**; website OPD dibaca bergilir maksimum 15 situs per siklus
+  (`situs_maks_per_siklus`).

@@ -17,7 +17,6 @@ from app.services.classifier import klasifikasi_leksikon, muat_gazetteer
 from app.services.llm import (
     biaya_hari_ini,
     hash_teks,
-    kunci_tersedia,
     muat_cache,
     panggil_llm,
     simpan_cache,
@@ -95,8 +94,10 @@ def perkaya_llm(s: OrmSession, amb: dict[str, Any], batas_item: int | None = Non
     """Kirim berita tanpa label AI ke LLM, batch demi batch, dengan cache & batas biaya."""
     if not amb.get("llm_aktif"):
         return 0, "LLM dimatikan di pengaturan"
-    if not kunci_tersedia():
-        return 0, "kunci LLM tidak tersedia"
+    from app.services import ai_provider
+
+    if not ai_provider.konfigurasi(s).siap:
+        return 0, "penyedia AI belum dikonfigurasi (isi kunci di Pengaturan)"
     from app.services.llm import model_aktif
 
     model = model_aktif(amb)

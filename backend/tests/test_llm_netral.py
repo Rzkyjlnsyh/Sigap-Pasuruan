@@ -45,7 +45,7 @@ def test_kunci_baru_aktif(monkeypatch):
 def test_kunci_lama_tetap_terbaca(monkeypatch):
     from app.services import llm
 
-    monkeypatch.delenv("SIGAP_LLM_API_KEY", raising=False)
+    monkeypatch.setenv("SIGAP_LLM_API_KEY", "")       # kosongkan env (menimpa .env)
     monkeypatch.setenv("SIGAP_DEEPSEEK_API_KEY", "kunci-lama")
     get_settings.cache_clear()
     assert get_settings().llm_api_key == "kunci-lama"
