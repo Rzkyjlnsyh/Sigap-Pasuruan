@@ -39,10 +39,10 @@ html, body { overflow-x: clip; }
   box-shadow: var(--sk-shadow) !important; margin: 0 !important; padding: 14px 12px;
   transition: width .3s var(--sk-ease-io), background-color .5s;
 }
-.sk-rail .sk-sec { color: var(--sk-muted) !important; font-size: 10px; font-weight: 700; letter-spacing: .14em; padding: 12px 14px 4px; }
+.sk-rail .sk-sec { color: var(--sk-muted) !important; font-size: 10px; font-weight: 700; letter-spacing: .14em; padding: 8px 14px 2px; }
 .sk-nav { position: relative; isolation: isolate; }
 .sk-link {
-  position: relative; z-index: 1; height: 40px; border: 0 !important; border-radius: 99px !important;
+  position: relative; z-index: 1; height: 36px; border: 0 !important; border-radius: 99px !important;
   background: transparent !important; color: var(--sk-muted) !important; font-weight: 500;
   transition: color .35s, background-color .25s;
 }
@@ -52,7 +52,7 @@ html, body { overflow-x: clip; }
 .sk-link:hover svg { transform: scale(1.08); }
 /* pil hitam peluncur — digerakkan Shell.tsx (FLIP sederhana) */
 .sk-pil {
-  position: absolute; left: 0; top: 0; width: 100%; height: 40px; border-radius: 99px;
+  position: absolute; left: 0; top: 0; width: 100%; height: 36px; border-radius: 99px;
   background: var(--sk-ink); z-index: -1; pointer-events: none; opacity: 0;
   transition: transform .5s var(--sk-ease-io), height .5s var(--sk-ease-io),
               width .5s var(--sk-ease-io), left .5s var(--sk-ease-io), opacity .3s;

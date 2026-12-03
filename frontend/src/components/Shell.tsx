@@ -84,10 +84,10 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
   }
 
   const warnaLisensi = !lisensi ? '' : !lisensi.aktif
-    ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200'
     : lisensi.hari_tersisa <= 30
-      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
 
   return (
     <div className="sk-shell flex">
@@ -99,7 +99,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
             <div className="text-[11px] text-stone-500">Ruang Kendali Isu Publik</div>
           </div>
         </div>
-        <nav ref={navRef} className="sk-nav relative flex-1 overflow-y-auto py-3 px-2 space-y-3">
+        <nav ref={navRef} className="sk-nav relative flex-1 overflow-y-auto py-2 px-2 space-y-2">
           <span ref={pilRef} className="sk-pil" aria-hidden />
           {MENU.map((g) => (
             <div key={g.grup}>
@@ -107,7 +107,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
               {g.item.map((m) => (
                 <NavLink key={m.ke} to={m.ke} end={m.akhir} onClick={(e) => pindah(e, m.ke)}
                   className={({ isActive }) =>
-                  `sk-link flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm mb-0.5 ${isActive ? 'on' : ''}`}>
+                  `sk-link flex items-center gap-2 px-2.5 text-sm mb-0 ${isActive ? 'on' : ''}`}>
                   <m.ikon className="w-4 h-4 shrink-0 opacity-80" aria-hidden />
                   <span className="flex-1">{m.label}</span>
                   {m.badge && badge && (badge[m.badge] ?? 0) > 0 && (
@@ -145,7 +145,7 @@ export default function Shell({ gelap, setGelap }: { gelap: boolean; setGelap: (
                     <i className="w-1.5 h-1.5 rounded-full bg-sigap-500 inline-block" />{fmtWaktu(new Date().toISOString())} WIB
                   </span>
                   {lisensi && (
-                    <span className={`hidden lg:inline-flex items-center gap-1.5 chip ${warnaLisensi}`} style={{ color: 'var(--sk-ink-fg)' }}>
+                    <span className={`hidden lg:inline-flex items-center gap-1.5 chip ${warnaLisensi}`}>
                       <BadgeCheck className="w-3.5 h-3.5" aria-hidden />
                       {lisensi.aktif
                         ? `Lisensi aktif dari ${fmtTanggal(lisensi.mulai)} sampai ${fmtTanggal(lisensi.sampai)}`
