@@ -65,7 +65,7 @@ Lihat [deploy/PANDUAN-DEPLOY.md](deploy/PANDUAN-DEPLOY.md) (Docker Compose + ngi
 
 ## Uji
 ```bash
-cd backend && .venv/Scripts/python -m pytest tests/ -v   # 94 tes (unit + integrasi + MFA + audit-chain + dialek PG + mesin + koran-foto + lisensi + pantau website OPD + penyedia AI terenkripsi)
+cd backend && .venv/Scripts/python -m pytest tests/ -v   # 97 tes (unit + integrasi + MFA + audit-chain + dialek PG + mesin + koran-foto + lisensi + pantau website OPD + penyedia AI terenkripsi + jadwal)
 cd frontend && npm run typecheck && npm run build
 ```
 
@@ -82,7 +82,7 @@ API mesin ber-kunci `sgp_...` untuk klien eksternal · Templat lembar pengumpul 
 Panel **Penyedia AI** (URL/model/kunci diatur dari UI, kunci terenkripsi; bawaan DeepSeek) · **Jadwal & sumber crawler** bisa diubah tanpa restart · Pantau **57 website resmi OPD 2026** (status + terbitan masuk alur berita) · **LLM netral provider** (`SIGAP_LLM_*`, bawaan DeepSeek) · Penemuan akun otomatis dari situs OPD · Pengaya media koran (og:image/description) · **Animasi paritas prototipe** (cangkang mengambang, pil menu meluncur, tetesan ganti tema, latar login beranimasi) · **Chip lisensi
 klien di topbar** (`SIGAP_LISENSI_*`: klien, mulai, sampai, hari tersisa).
 
-**Uji**: 94 pytest · ruff bersih · tsc 0 galat · build Vite · **24/24 uji GUI Playwright**
+**Uji**: 97 pytest · ruff bersih · tsc 0 galat · build Vite · **24/24 uji GUI Playwright**
 (`frontend/e2e/sigap-ui.mjs`, tangkapan layar di `shots-ui/`) · audit dependensi 0 kerentanan
 (pip-audit + npm audit; CI: `.github/workflows/ci.yml`).
 
