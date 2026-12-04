@@ -11,14 +11,14 @@ if [ -d web.new ]; then rm -rf web.old; [ -d web ] && mv web web.old; mv web.new
 
 # .env idempoten
 grep -q '^DB_PASS=' .env || echo "DB_PASS=$(grep '^SIGAP_DATABASE_URL' .env | sed -E 's#.*sigap:([^@]+)@.*#\1#')" >> .env
-sed -i 's/^SIGAP_HOSTS=.*/SIGAP_HOSTS=sigap.wonten.tech/' .env
+sed -i 's/^SIGAP_HOSTS=.*/SIGAP_HOSTS=sigap.wonten.tech,127.0.0.1,localhost/' .env
 sed -i 's|^SIGAP_LLM_API_KEY=.*|SIGAP_LLM_API_KEY=|' .env
 grep -q '^SIGAP_COOKIE_NAME=' .env || echo 'SIGAP_COOKIE_NAME=sigap_sesi' >> .env
 chmod 600 .env
 
 docker compose -f docker-compose.prod.yml up -d --build
-for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break; sleep 3; done
-curl -fsS http://127.0.0.1:8080/health || { docker compose -f docker-compose.prod.yml logs --tail 60 api; exit 1; }
+for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/api/v1/healthz >/dev/null 2>&1 && break; sleep 3; done
+curl -fsS http://127.0.0.1:8080/api/v1/healthz || { docker compose -f docker-compose.prod.yml logs --tail 60 api; exit 1; }
 echo
 
 docker compose -f docker-compose.prod.yml exec -T api python -m alembic upgrade head
