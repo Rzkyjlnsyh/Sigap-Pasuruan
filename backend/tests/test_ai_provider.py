@@ -31,7 +31,7 @@ def test_format_ngawur_ditolak():
 
 
 def test_samarkan():
-    assert samarkan("sk-4259983326b24d9f878ebcfa700d8c6d").endswith("8c6d")
+    assert samarkan("sk-contoh00000000000000000000abcd").endswith("abcd")
     assert samarkan("pendek") == "••••"
 
 

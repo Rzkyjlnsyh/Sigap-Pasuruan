@@ -171,13 +171,21 @@ def unduh_laporan(lid: int, aktor: Aktor = Depends(aktor_saat_ini), s: OrmSessio
     r = s.query(Laporan).filter_by(id=lid).first()
     if not r:
         raise HTTPException(404, "laporan tidak ditemukan")
-    p = Path(r.berkas)
+    akar = DATA_DIR.resolve()
+    mentah = (r.berkas or "").lstrip("/")
+    if mentah.startswith("../data/"):
+        mentah = mentah[len("../data/"):]
+    p = Path(mentah)
     if not p.is_absolute():
-        p = DATA_DIR / r.berkas
-    if not p.exists():
+        p = akar / p
+    try:
+        p_res = p.resolve()
+    except OSError:
         raise HTTPException(404, "berkas laporan tidak ditemukan")
-    jenis = "application/pdf" if p.suffix == ".pdf" else "text/html; charset=utf-8"
-    return FileResponse(p, media_type=jenis, filename=p.name)
+    if not p_res.is_relative_to(akar) or not p_res.is_file():
+        raise HTTPException(404, "berkas laporan tidak ditemukan")
+    jenis = "application/pdf" if p_res.suffix == ".pdf" else "text/html; charset=utf-8"
+    return FileResponse(p_res, media_type=jenis, filename=p_res.name)
 
 
 @router.get("/ekspor")

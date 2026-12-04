@@ -1,10 +1,10 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Salin data penting dari basis data prototipe (SQLite) ke PostgreSQL SIGAP v2.
 
 Dijalankan DI DALAM container API:  docker compose exec -T api python /data/migrate_proto.py
 Aman diulang: seluruh penulisan memakai ON CONFLICT DO NOTHING.
 
-Yang TIDAK disalin (sengaja): pengguna, klien, kategori, sumber, opd, akun_sosmed â€”
+Yang TIDAK disalin (sengaja): pengguna, klien, kategori, sumber, opd, akun_sosmed —
 keenam tabel itu dibangun ulang oleh seed idempoten dengan data OPD 2026 terbaru.
 """
 from __future__ import annotations
@@ -31,8 +31,8 @@ URUTAN = [
     "sync_runs",
     "isu_tindak",
     "isu_riwayat",
-    "audit_logs",
-    "cadangan",
+    # audit_logs & cadangan SENGAJA tidak disalin: rantai hash v2 harus mulai bersih,
+    # dan catatan cadangan prototipe merujuk berkas yang tidak ada di sistem baru.
 ]
 
 ID_TABEL = {"artikel", "mentions", "peringatan", "laporan", "ai_usage", "sync_runs",
@@ -91,7 +91,7 @@ def _sesuaikan(nilai, tipe: str):
 def _potong(nilai, maks):
     """Pangkas teks yang melebihi panjang kolom tujuan (varchar(n))."""
     if maks and isinstance(nilai, str) and len(nilai) > maks:
-        return nilai[: maks - 1] + "…"
+        return nilai[: maks - 1] + "�"
     return nilai
 
 
@@ -156,7 +156,7 @@ def main() -> int:
             total += len(nilai)
         except Exception as e:  # satu tabel gagal tidak membatalkan sisanya
             pg.rollback()
-            print(f"  {tabel}: GAGAL â€” {str(e)[:160]}")
+            print(f"  {tabel}: GAGAL — {str(e)[:160]}")
 
     # selaraskan sequence agar INSERT baru tidak bentrok dengan id hasil salinan
     for tabel in ID_TABEL:

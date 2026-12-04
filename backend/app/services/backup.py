@@ -33,12 +33,18 @@ def jalankan(s) -> dict:
         shutil.copy2(path_asal, tujuan)
         metode = "salin-wal"
     else:
-        # PostgreSQL: pg_dump (opsional; di Docker entrypoint lain bisa diganti)
+        # PostgreSQL: pg_dump (strip driver SQLAlchemy '+psycopg' agar valid untuk libpq)
+        pg_url = sumber.replace("postgresql+psycopg://", "postgresql://", 1)
         tujuan = direktori / f"sigap-{stempel}.sql"
-        r = subprocess.run(
-            ["pg_dump", "--no-owner", "--no-privileges", st.database_url],
-            capture_output=True, text=True, timeout=600,
-        )
+        try:
+            r = subprocess.run(
+                ["pg_dump", "--no-owner", "--no-privileges", pg_url],
+                capture_output=True, text=True, timeout=600,
+            )
+        except FileNotFoundError as e:
+            s.add(Cadangan(waktu=now_utc(), berkas="", ukuran=0, status="gagal", pesan=f"pg_dump tidak ditemukan: {e}"[:300]))
+            s.commit()
+            return {"status": "gagal", "pesan": "pg_dump tidak terpasang di container"}
         if r.returncode != 0:
             s.add(Cadangan(waktu=now_utc(), berkas="", ukuran=0, status="gagal", pesan=r.stderr[:300]))
             s.commit()
@@ -46,7 +52,7 @@ def jalankan(s) -> dict:
         tujuan.write_text(r.stdout, encoding="utf-8")
         metode = "pg_dump"
 
-    # uji pulih otomatis: buka berkas & hitung artikel (SQLite)
+    # uji pulih otomatis: buka berkas & hitung artikel
     status, pesan = "ok", ""
     jumlah_artikel = 0
     if tujuan.suffix == ".db":
@@ -56,6 +62,14 @@ def jalankan(s) -> dict:
             uji.close()
         except sqlite3.Error as e:
             status, pesan = "gagal", f"uji pulih gagal: {e}"
+    elif tujuan.suffix == ".sql":
+        from sqlalchemy import func, select
+        from app.models import Artikel
+
+        if tujuan.stat().st_size < 200 or "PostgreSQL database dump" not in tujuan.read_text(encoding="utf-8", errors="ignore")[:500]:
+            status, pesan = "gagal", "hasil pg_dump tidak lengkap"
+        else:
+            jumlah_artikel = int(s.execute(select(func.count(Artikel.id))).scalar_one() or 0)
 
     s.add(Cadangan(waktu=now_utc(), berkas=str(tujuan), ukuran=tujuan.stat().st_size,
                    artikel=jumlah_artikel, status=status, pesan=pesan or None))

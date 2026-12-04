@@ -19,10 +19,19 @@ FROM python:3.11-slim AS production
 
 WORKDIR /app
 
-# Install runtime dependencies
+# Install runtime dependencies (PostgreSQL client for pg_dump + WeasyPrint PDF libs)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
+    postgresql-client \
     curl \
+    libpango-1.0-0 \
+    libharfbuzz0b \
+    libpangoft2-1.0-0 \
+    libpangocairo-1.0-0 \
+    libgdk-pixbuf-2.0-0 \
+    libffi8 \
+    shared-mime-info \
+    fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy from builder
