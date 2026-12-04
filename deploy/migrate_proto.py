@@ -1,10 +1,10 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Salin data penting dari basis data prototipe (SQLite) ke PostgreSQL SIGAP v2.
 
 Dijalankan DI DALAM container API:  docker compose exec -T api python /data/migrate_proto.py
 Aman diulang: seluruh penulisan memakai ON CONFLICT DO NOTHING.
 
-Yang TIDAK disalin (sengaja): pengguna, klien, kategori, sumber, opd, akun_sosmed —
+Yang TIDAK disalin (sengaja): pengguna, klien, kategori, sumber, opd, akun_sosmed â€”
 keenam tabel itu dibangun ulang oleh seed idempoten dengan data OPD 2026 terbaru.
 """
 from __future__ import annotations
@@ -88,6 +88,13 @@ def _sesuaikan(nilai, tipe: str):
     return nilai
 
 
+def _potong(nilai, maks):
+    """Pangkas teks yang melebihi panjang kolom tujuan (varchar(n))."""
+    if maks and isinstance(nilai, str) and len(nilai) > maks:
+        return nilai[: maks - 1] + "…"
+    return nilai
+
+
 def main() -> int:
     if not PG:
         print("SIGAP_DATABASE_URL kosong", file=sys.stderr)
@@ -103,13 +110,15 @@ def main() -> int:
     cur = pg.cursor()
 
     cur.execute(
-        """select table_name, column_name, data_type
+        """select table_name, column_name, data_type, character_maximum_length
              from information_schema.columns
             where table_schema = 'public'"""
     )
     target: dict[str, dict[str, str]] = {}
-    for tabel, kolom, tipe in cur.fetchall():
+    batas: dict[tuple[str, str], int | None] = {}
+    for tabel, kolom, tipe, maks in cur.fetchall():
         target.setdefault(tabel, {})[kolom] = tipe
+        batas[(tabel, kolom)] = maks
 
     total = 0
     for tabel in URUTAN:
@@ -131,7 +140,7 @@ def main() -> int:
             continue
 
         nilai = [
-            tuple(_sesuaikan(r[k], target[tabel][k]) for k in kolom)
+            tuple(_potong(_sesuaikan(r[k], target[tabel][k]), batas[(tabel, k)]) for k in kolom)
             for r in baris
         ]
         daftar_kolom = ",".join(f'"{k}"' for k in kolom)
@@ -147,7 +156,7 @@ def main() -> int:
             total += len(nilai)
         except Exception as e:  # satu tabel gagal tidak membatalkan sisanya
             pg.rollback()
-            print(f"  {tabel}: GAGAL — {str(e)[:160]}")
+            print(f"  {tabel}: GAGAL â€” {str(e)[:160]}")
 
     # selaraskan sequence agar INSERT baru tidak bentrok dengan id hasil salinan
     for tabel in ID_TABEL:

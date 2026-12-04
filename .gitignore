@@ -25,3 +25,5 @@ video-analisis/
 *.mp4
 data/uji-*.db
 gate-*.txt
+web/
+
