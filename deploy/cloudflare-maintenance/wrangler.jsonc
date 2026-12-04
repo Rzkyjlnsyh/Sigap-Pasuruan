@@ -10,10 +10,9 @@
       "head_sampling_rate": 0.1
     }
   },
-  // Aktifkan blok routes di bawah setelah domain wonten.tech aktif (Proxied) di Cloudflare:
-  // "routes": [
-  //   { "pattern": "sigap.wonten.tech/*", "zone_name": "wonten.tech" }
-  // ],
+  "routes": [
+    { "pattern": "sigap.wonten.tech/*", "zone_name": "wonten.tech" }
+  ],
   "vars": {
     // Ubah ke "true" untuk mengaktifkan mode pemeliharaan manual 1-klik
     "MAINTENANCE_MODE": "false",
