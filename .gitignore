@@ -27,3 +27,7 @@ data/uji-*.db
 gate-*.txt
 web/
 
+
+deploy/cloudflare-maintenance/node_modules/
+deploy/cloudflare-maintenance/.wrangler/
+

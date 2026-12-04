@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sigap-maintenance",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  // Aktifkan blok routes di bawah setelah domain wonten.tech aktif (Proxied) di Cloudflare:
+  // "routes": [
+  //   { "pattern": "sigap.wonten.tech/*", "zone_name": "wonten.tech" }
+  // ],
+  "vars": {
+    // Ubah ke "true" untuk mengaktifkan mode pemeliharaan manual 1-klik
+    "MAINTENANCE_MODE": "false",
+    // Batas tunggu origin (milidetik) sebelum otomatis beralih ke halaman pemeliharaan
+    "ORIGIN_TIMEOUT_MS": "9000",
+    "APP_TITLE": "SIGAP Pasuruan",
+    "APP_SUBTITLE": "Sistem Informasi Geospasial & Pemantauan Isu Publik — Pemerintah Kabupaten Pasuruan",
+    "ESTIMATED_NOTE": "Layanan sedang mengalami pemeliharaan infrastruktur server. Seluruh data dan laporan Anda tetap aman tersimpan.",
+    "SUPPORT_CONTACT": "Tim Pengelola SIGAP · Diskominfo Kabupaten Pasuruan"
+  }
+}
