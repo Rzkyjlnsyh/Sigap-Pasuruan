@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -67,11 +68,13 @@ def hash_teks(judul: str, ringkas: str) -> str:
 
 
 def biaya_hari_ini(s: OrmSession) -> float:
-    hari = now_utc().date().isoformat()
+    # rentang waktu (bukan func.date) agar portabel SQLite & PostgreSQL dan memakai indeks
+    awal = now_utc().replace(hour=0, minute=0, second=0, microsecond=0)
+    akhir = awal + timedelta(days=1)
     total = (
         s.execute(
             select(func.coalesce(func.sum(AiUsage.biaya_idr), 0.0)).where(
-                func.date(AiUsage.waktu) == hari
+                AiUsage.waktu >= awal, AiUsage.waktu < akhir
             )
         ).scalar_one()
         or 0.0

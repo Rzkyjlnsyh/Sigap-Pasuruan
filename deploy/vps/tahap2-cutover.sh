@@ -20,7 +20,7 @@ cp -f deploy/migrate_proto.py data/migrate_proto.py
 docker compose -f docker-compose.prod.yml exec -T api python /data/migrate_proto.py | tail -3
 
 echo "2/5 backup vhost lama"
-[ -f "$BAK" ] || cp "$VHOST" "$BAK"
+mkdir -p "$(dirname "$BAK")"; [ -f "$BAK" ] || cp "$VHOST" "$BAK"
 
 echo "3/5 pasang snippet & vhost baru"
 mkdir -p /etc/nginx/snippets
