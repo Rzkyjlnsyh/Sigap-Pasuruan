@@ -14,8 +14,7 @@ import sqlite3
 import sys
 from datetime import date, datetime, timezone
 
-import psycopg2
-from psycopg2.extras import execute_values
+import psycopg
 
 SQLITE = os.environ.get("SIGAP_SQLITE_SUMBER", "/data/sigap.db")
 PG = os.environ.get("SIGAP_DATABASE_URL", "").replace("postgresql+psycopg://", "postgresql://")
@@ -99,7 +98,7 @@ def main() -> int:
 
     lite = sqlite3.connect(SQLITE)
     lite.row_factory = sqlite3.Row
-    pg = psycopg2.connect(PG)
+    pg = psycopg.connect(PG)
     pg.autocommit = False
     cur = pg.cursor()
 
@@ -136,12 +135,13 @@ def main() -> int:
             for r in baris
         ]
         daftar_kolom = ",".join(f'"{k}"' for k in kolom)
+        marcador = ",".join(["%s"] * len(kolom))
         sql = (
-            f'INSERT INTO "{tabel}" ({daftar_kolom}) VALUES %s '
+            f'INSERT INTO "{tabel}" ({daftar_kolom}) VALUES ({marcador}) '
             "ON CONFLICT DO NOTHING"
         )
         try:
-            execute_values(cur, sql, nilai, page_size=500)
+            cur.executemany(sql, nilai)
             pg.commit()
             print(f"  {tabel}: {len(nilai)} baris disalin")
             total += len(nilai)
