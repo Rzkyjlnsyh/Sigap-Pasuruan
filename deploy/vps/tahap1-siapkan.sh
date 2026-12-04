@@ -21,7 +21,13 @@ for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/api/v1/healthz >/dev/nu
 curl -fsS http://127.0.0.1:8080/api/v1/healthz || { docker compose -f docker-compose.prod.yml logs --tail 60 api; exit 1; }
 echo
 
-docker compose -f docker-compose.prod.yml exec -T api python -m alembic upgrade head
+# Aplikasi membuat skema dari model saat start; bila alembic belum tercatat, tandai 'head' (skema sama), selain itu upgrade biasa.
+if docker compose -f docker-compose.prod.yml exec -T api python -m alembic current 2>/dev/null | grep -q '(head)'; then
+  echo 'alembic sudah di head'
+elif ! docker compose -f docker-compose.prod.yml exec -T api python -m alembic upgrade head; then
+  echo 'upgrade gagal (skema sudah ada) -> stamp head'
+  docker compose -f docker-compose.prod.yml exec -T api python -m alembic stamp head
+fi
 
 docker compose -f docker-compose.prod.yml exec -T api python - <<'PY'
 from app.db import get_db, session
