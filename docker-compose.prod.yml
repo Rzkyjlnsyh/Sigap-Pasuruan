@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sigap-postgres
+    environment:
+      POSTGRES_DB: sigap
+      POSTGRES_USER: sigap
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sigap -d sigap"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - sigap-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    container_name: sigap-backend
+    environment:
+      - SIGAP_ENVIRONMENT=production
+      - SIGAP_SECRET_KEY=${SIGAP_SECRET_KEY}
+      - SIGAP_DATABASE_URL=postgresql+psycopg://sigap:${DB_PASS}@postgres:5432/sigap
+      - SIGAP_COOKIE_SECURE=true
+      - SIGAP_HOSTS=sigap2.wonten.tech,sigap.wonten.tech
+      - SIGAP_LLM_API_URL=${SIGAP_LLM_API_URL}
+      - SIGAP_LLM_API_KEY=${SIGAP_LLM_API_KEY}
+      - SIGAP_LLM_MODEL=${SIGAP_LLM_MODEL}
+      - SIGAP_YOUTUBE_API_KEY=${SIGAP_YOUTUBE_API_KEY}
+      - SIGAP_TELEGRAM_TOKEN=${SIGAP_TELEGRAM_TOKEN}
+      - SIGAP_TELEGRAM_API_BASE=${SIGAP_TELEGRAM_API_BASE}
+      - SIGAP_SMTP_HOST=${SIGAP_SMTP_HOST}
+      - SIGAP_SMTP_PORT=${SIGAP_SMTP_PORT}
+      - SIGAP_SMTP_USER=${SIGAP_SMTP_USER}
+      - SIGAP_SMTP_PASS=${SIGAP_SMTP_PASS}
+      - SIGAP_SMTP_FROM=${SIGAP_SMTP_FROM}
+      - SIGAP_BATAS_LOGIN=${SIGAP_BATAS_LOGIN}
+      - SIGAP_BATAS_API=${SIGAP_BATAS_API}
+      - SIGAP_JADWAL_PIPELINE=${SIGAP_JADWAL_PIPELINE}
+      - SIGAP_JADWAL_LAPORAN=${SIGAP_JADWAL_LAPORAN}
+      - SIGAP_JADWAL_SOSMED=${SIGAP_JADWAL_SOSMED}
+      - SIGAP_JADWAL_KORAN=${SIGAP_JADWAL_KORAN}
+      - SIGAP_JADWAL_CADANGAN=${SIGAP_JADWAL_CADANGAN}
+      - SIGAP_JADWAL_LEMBAR=${SIGAP_JADWAL_LEMBAR}
+      - SIGAP_BACKUP_DIR=/opt/sigap/backups
+      - SIGAP_BACKUP_RSYNC_TARGET=${SIGAP_BACKUP_RSYNC_TARGET}
+      - SIGAP_SCHEDULER_ENABLED=true
+    volumes:
+      - ./backend/data:/opt/sigap/data
+      - ./backend/logs:/opt/sigap/logs
+      - ./backend/backups:/opt/sigap/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sigap-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    container_name: sigap-frontend
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - sigap-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: sigap-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/ssl:/etc/nginx/ssl:ro
+      - ./frontend/dist:/var/www/sigap:ro
+      - ./backend/data:/opt/sigap/data:ro
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+    networks:
+      - sigap-network
+
+volumes:
+  postgres_data:
+
+networks:
+  sigap-network:
+    driver: bridge
