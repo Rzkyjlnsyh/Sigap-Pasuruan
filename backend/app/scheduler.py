@@ -87,13 +87,20 @@ def _cadangan(s):
     bk(s)
 
 
+def _cron_mingguan(cron: str) -> str:
+    """Ubah cron harian 'm j * * *' menjadi hanya hari Minggu ('m j * * sun')."""
+    bagian = cron.split()
+    bagian[4] = "sun"
+    return " ".join(bagian)
+
+
 def _pasang_job(sch: BackgroundScheduler, amb: dict) -> None:
     """Daftarkan seluruh job dari pengaturan (dipakai saat mulai & saat jadwal diubah)."""
     for cron in jadwal_ke_cron(str(amb.get("jadwal_pipeline", "06:00,17:00"))):
         sch.add_job(_job("pipeline")(_pipeline), CronTrigger.from_crontab(cron), id=f"pipeline-{cron}")
     for cron in jadwal_ke_cron(str(amb.get("jadwal_laporan", "06:20"))):
         sch.add_job(_job("laporan")(_laporan), CronTrigger.from_crontab(cron), id=f"laporan-{cron}")
-        sch.add_job(_job("laporan-mingguan")(_laporan_mingguan), CronTrigger.from_crontab(cron, day_of_week="sun"),
+        sch.add_job(_job("laporan-mingguan")(_laporan_mingguan), CronTrigger.from_crontab(_cron_mingguan(cron)),
                     id=f"laporan-mingguan-{cron}")
     for cron in jadwal_ke_cron(str(amb.get("jadwal_sosmed", "07:30,19:30"))):
         sch.add_job(_job("sosmed")(_sosmed), CronTrigger.from_crontab(cron), id=f"sosmed-{cron}")
