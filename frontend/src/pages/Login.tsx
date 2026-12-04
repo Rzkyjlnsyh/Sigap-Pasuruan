@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Moon, Sun } from 'lucide-react'
 import { GalatAPI } from '../api/client'
 import { useSesi } from '../App'
 
@@ -67,8 +68,15 @@ export default function Login({ onTema, gantiTema }: { onTema: boolean; gantiTem
       </div>
       <div ref={cahayaRef} className="sk-cahaya" aria-hidden />
 
-      <button onClick={gantiTema} className="btn btn-sm absolute top-4 right-4 z-10" title="Ganti tema"
-        aria-label="Ganti tema">{onTema ? '☀️' : '🌙'}</button>
+      <button
+        type="button"
+        onClick={gantiTema}
+        className="btn btn-sm absolute top-4 right-4 z-10"
+        title={onTema ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+        aria-label="Ganti tema"
+      >
+        {onTema ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
 
       <form onSubmit={kirim} className="sk-gcard" autoComplete="on">
         <img src="/logo-pasuruan.png" alt="Lambang Kabupaten Pasuruan" className="sk-glogo" />

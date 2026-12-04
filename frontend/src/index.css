@@ -4,36 +4,329 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =====================================================================
+   SIGAP Pasuruan — Single Source of Truth Design Tokens (Light & Dark)
+   Seluruh permukaan, teks, batas, grafik, dan peta merujuk ke token ini
+   agar kontras WCAG AA terjaga di kedua tema tanpa konflik !important.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Permukaan */
+  --sk-bg: #e8e5e0;
+  --sk-shell: #f6f4f1;
+  --sk-card: #ffffff;
+  --sk-soft: #efece8;
+  --sk-topbar: #f6f4f1;
+  --sk-topbar-glass: rgba(246, 244, 241, 0.88);
+
+  /* Teks & kontras (WCAG AA ≥ 4.5:1 terhadap --sk-card & --sk-shell) */
+  --sk-fg: #181512;
+  --sk-fg-2: #44403c;
+  --sk-muted: #57534e;
+
+  /* Garis & bayangan */
+  --sk-line: #e2ddd7;
+  --sk-line-2: #ece8e3;
+  --sk-shadow: 0 1px 2px rgba(28, 22, 16, 0.05), 0 8px 24px rgba(28, 22, 16, 0.06);
+  --sk-shadow-hi: 0 2px 6px rgba(28, 22, 16, 0.06), 0 16px 36px rgba(28, 22, 16, 0.11);
+  --sk-shadow-top: 0 6px 18px -12px rgba(28, 22, 16, 0.18);
+
+  /* Aksen & pil aktif */
+  --sk-ink: #181512;
+  --sk-ink-fg: #ffffff;
+  --sk-accent: #d93016;
+  --sk-accent-2: #f97316;
+  --sk-accent-soft: #fdebe3;
+  --sk-badge-active-bg: rgba(255, 255, 255, 0.22);
+  --sk-badge-active-fg: #ffffff;
+
+  /* Grafik Recharts */
+  --sk-chart-axis: #57534e;
+  --sk-chart-grid: #e7e5e4;
+  --sk-chart-cursor: rgba(24, 21, 18, 0.05);
+  --sk-chart-tooltip-bg: #ffffff;
+  --sk-chart-tooltip-border: #d6d3d1;
+  --sk-chart-tooltip-fg: #181512;
+
+  /* Peta Choropleth SVG */
+  --sk-map-empty: #e7e5e4;
+  --sk-map-low: #fdba9a;
+  --sk-map-mid: #e06d47;
+  --sk-map-high: #b83219;
+  --sk-map-stroke: #a8a29e;
+  --sk-map-active: #d93016;
+  --sk-map-pin: #181512;
+  --sk-map-pin-ring: #ffffff;
+
+  /* Gerak & Z-index layers */
+  --sk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sk-ease-io: cubic-bezier(0.65, 0, 0.2, 1);
+  --z-topbar: 30;
+  --z-backdrop: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Permukaan */
+  --sk-bg: #070709;
+  --sk-shell: #101013;
+  --sk-card: #18181c;
+  --sk-soft: #222228;
+  --sk-topbar: #101013;
+  --sk-topbar-glass: rgba(16, 16, 19, 0.88);
+
+  /* Teks & kontras tinggi di mode gelap */
+  --sk-fg: #f5f3ef;
+  --sk-fg-2: #d6d3cd;
+  --sk-muted: #a8a29e;
+
+  /* Garis & bayangan */
+  --sk-line: #2c2c34;
+  --sk-line-2: #24242b;
+  --sk-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.36);
+  --sk-shadow-hi: 0 2px 8px rgba(0, 0, 0, 0.5), 0 18px 42px rgba(0, 0, 0, 0.55);
+  --sk-shadow-top: 0 8px 20px -10px rgba(0, 0, 0, 0.72);
+
+  /* Aksen & pil aktif */
+  --sk-ink: #f5f3ef;
+  --sk-ink-fg: #111114;
+  --sk-accent: #f4502a;
+  --sk-accent-2: #fb923c;
+  --sk-accent-soft: rgba(244, 80, 42, 0.16);
+  --sk-badge-active-bg: rgba(17, 17, 20, 0.16);
+  --sk-badge-active-fg: #111114;
+
+  /* Grafik Recharts */
+  --sk-chart-axis: #a8a29e;
+  --sk-chart-grid: #2a2a32;
+  --sk-chart-cursor: rgba(255, 255, 255, 0.06);
+  --sk-chart-tooltip-bg: #1e1e24;
+  --sk-chart-tooltip-border: #3a3a44;
+  --sk-chart-tooltip-fg: #f5f3ef;
+
+  /* Peta Choropleth SVG */
+  --sk-map-empty: #27272e;
+  --sk-map-low: #7c3522;
+  --sk-map-mid: #c24b27;
+  --sk-map-high: #f4502a;
+  --sk-map-stroke: #52525b;
+  --sk-map-active: #fb923c;
+  --sk-map-pin: #fde047;
+  --sk-map-pin-ring: #18181c;
+}
+
 @layer base {
-  html { @apply antialiased; }
-  body { @apply bg-stone-100 text-stone-800 font-sans dark:bg-stone-950 dark:text-stone-200; }
-  :root { color-scheme: light; }
-  .dark { color-scheme: dark; }
+  html {
+    @apply antialiased;
+    overflow-x: clip;
+  }
+  body {
+    @apply font-sans;
+    background: var(--sk-bg);
+    color: var(--sk-fg);
+    overflow-x: clip;
+    transition: background-color 0.35s var(--sk-ease), color 0.35s var(--sk-ease);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sk-line) transparent;
+  }
 }
 
 @layer components {
-  .kartu { @apply bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 md:p-5; }
-  .kartu-judul { @apply text-sm font-semibold mb-3 flex items-center justify-between gap-2; }
-  .kartu-judul .r { @apply text-xs font-normal text-stone-500 dark:text-stone-400; }
-  .btn { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium border border-stone-300 dark:border-stone-700
-         bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 active:scale-[.98] transition disabled:opacity-50 disabled:pointer-events-none; }
-  .btn-pri { @apply bg-sigap-600 border-sigap-600 text-white hover:bg-sigap-700 hover:border-sigap-700; }
-  .btn-sm { @apply px-2.5 py-1 text-xs rounded-md; }
-  .inp { @apply rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-1.5 text-sm w-full
-         focus:outline-none focus:ring-2 focus:ring-sigap-500/50 focus:border-sigap-500; }
-  .label { @apply text-xs font-medium text-stone-500 dark:text-stone-400 mb-1 block; }
-  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
-  .chip-click { @apply chip cursor-pointer border border-stone-300 dark:border-stone-700 hover:border-sigap-500 select-none; }
-  .chip-on { @apply border-sigap-600 bg-sigap-600 text-white hover:border-sigap-600; }
-  .tabel { @apply w-full text-sm; }
-  .tabel th { @apply text-left text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400 font-semibold py-2 px-3 border-b border-stone-200 dark:border-stone-800; }
-  .tabel td { @apply py-2 px-3 border-b border-stone-100 dark:border-stone-800/60 align-top; }
-  .tabel tr:hover td { @apply bg-stone-50 dark:bg-stone-800/40; }
-  .tblwrap { @apply overflow-x-auto -mx-4 md:-mx-5 px-4 md:px-5; }
-  .kpi-v { @apply text-2xl font-bold tabular-nums; }
-  .kpi-l { @apply text-[11px] uppercase tracking-wide text-stone-500 dark:text-stone-400; }
-  .pesan { @apply text-xs rounded-lg px-3 py-2 my-2; }
-  .pesan-ok { @apply pesan bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300; }
-  .pesan-galat { @apply pesan bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300; }
-  .muat { @apply text-sm text-stone-400 py-6 text-center; }
+  /* Kartu utama */
+  .kartu {
+    background: var(--sk-card);
+    color: var(--sk-fg);
+    border: 1px solid var(--sk-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: var(--sk-shadow);
+    transition: transform 0.3s var(--sk-ease), box-shadow 0.3s var(--sk-ease), background-color 0.35s var(--sk-ease), border-color 0.35s var(--sk-ease);
+  }
+  .kartu-sorot {
+    background: var(--sk-accent-soft);
+    border-color: color-mix(in srgb, var(--sk-accent) 28%, var(--sk-line));
+  }
+  .kartu-judul {
+    @apply flex items-center justify-between gap-2 mb-3;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    color: var(--sk-fg);
+  }
+  .kartu-judul .r {
+    @apply text-xs font-medium;
+    color: var(--sk-muted);
+  }
+
+  /* Tombol */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 text-sm font-semibold select-none;
+    border-radius: 9999px;
+    padding: 7px 14px;
+    border: 1px solid var(--sk-line);
+    background: var(--sk-soft);
+    color: var(--sk-fg);
+    transition: transform 0.18s var(--sk-ease), background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .btn:hover {
+    background: var(--sk-line);
+    color: var(--sk-fg);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    @apply opacity-50 pointer-events-none;
+  }
+  .btn-pri {
+    background: var(--sk-ink);
+    border-color: var(--sk-ink);
+    color: var(--sk-ink-fg);
+  }
+  .btn-pri:hover {
+    background: var(--sk-accent);
+    border-color: var(--sk-accent);
+    color: #ffffff;
+  }
+  .btn-sm {
+    @apply text-xs;
+    padding: 5px 11px;
+  }
+
+  /* Input & form */
+  .inp {
+    @apply text-sm w-full;
+    border-radius: 12px;
+    padding: 7px 12px;
+    background: var(--sk-soft);
+    color: var(--sk-fg);
+    border: 1px solid var(--sk-line);
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .inp::placeholder {
+    color: var(--sk-muted);
+  }
+  .inp:focus {
+    outline: none;
+    background: var(--sk-card);
+    border-color: var(--sk-accent);
+    box-shadow: 0 0 0 3px var(--sk-accent-soft);
+  }
+  .inp option {
+    background: var(--sk-card);
+    color: var(--sk-fg);
+  }
+  .label {
+    @apply text-xs font-medium mb-1 block;
+    color: var(--sk-muted);
+  }
+
+  /* Chip & badge */
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    border: 1px solid var(--sk-line);
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.18s;
+  }
+  .chip:not([class*="bg-"]) {
+    background: var(--sk-soft);
+    color: var(--sk-fg-2);
+  }
+  .chip-click {
+    @apply chip cursor-pointer select-none;
+  }
+  .chip-click:hover {
+    border-color: var(--sk-accent);
+    color: var(--sk-fg);
+  }
+  .chip-click:active {
+    transform: scale(0.96);
+  }
+  .chip-on {
+    background: var(--sk-ink);
+    color: var(--sk-ink-fg);
+    border-color: transparent;
+  }
+  .chip-on:hover {
+    color: var(--sk-ink-fg);
+  }
+
+  /* Tabel */
+  .tabel {
+    @apply w-full text-sm;
+  }
+  .tabel th {
+    @apply text-left text-xs uppercase tracking-wide font-semibold py-2.5 px-3;
+    background: var(--sk-soft);
+    color: var(--sk-muted);
+  }
+  .tabel th:first-child {
+    border-radius: 10px 0 0 10px;
+  }
+  .tabel th:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .tabel td {
+    @apply py-2.5 px-3 align-top;
+    border-bottom: 1px solid var(--sk-line-2);
+    color: var(--sk-fg);
+  }
+  .tabel tbody tr {
+    transition: background-color 0.18s;
+  }
+  .tabel tbody tr:hover td {
+    background: var(--sk-soft);
+  }
+  .tblwrap {
+    @apply overflow-x-auto -mx-4 md:-mx-5 px-4 md:px-5;
+    border-radius: 14px;
+  }
+
+  /* KPI & pesan */
+  .kpi-v {
+    @apply font-bold tabular-nums;
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--sk-fg);
+  }
+  .kpi-l {
+    @apply text-[11px] uppercase tracking-wide font-semibold;
+    color: var(--sk-muted);
+  }
+  .teks-sekunder {
+    color: var(--sk-fg-2);
+  }
+  .teks-redup {
+    color: var(--sk-muted);
+  }
+  .pesan {
+    @apply text-xs rounded-xl px-3.5 py-2.5 my-2;
+  }
+  .pesan-ok {
+    @apply pesan bg-emerald-50 text-emerald-900 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60;
+  }
+  .pesan-galat {
+    @apply pesan bg-rose-50 text-rose-900 border border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800/60;
+  }
+  .notice {
+    @apply rounded-2xl px-4 py-3;
+    background: var(--sk-accent-soft);
+    color: var(--sk-fg);
+  }
+  .muat {
+    @apply text-sm py-8 text-center;
+    color: var(--sk-muted);
+  }
+}
+
+/* Penyelarasan kontras WCAG AA untuk kelas teks redup di mode gelap */
+.dark .text-stone-500,
+.dark .text-stone-400 {
+  color: var(--sk-muted);
 }

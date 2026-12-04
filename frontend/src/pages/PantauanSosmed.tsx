@@ -31,7 +31,7 @@ export default function PantauanSosmed() {
         <div className="kartu"><div className="kpi-l">Konten {hari} hari</div><div className="kpi-v">{r.total.toLocaleString('id-ID')}</div></div>
         <div className="kartu"><div className="kpi-l">Total interaksi</div><div className="kpi-v">{r.interaksi.toLocaleString('id-ID')}</div></div>
         <div className="kartu"><div className="kpi-l">Komentar warga</div><div className="kpi-v">{data.komentar.length.toLocaleString('id-ID')}</div></div>
-        <div className="kartu"><div className="kpi-l">Komentar negatif</div><div className="kpi-v text-rose-600">{r.komentar_negatif.toLocaleString('id-ID')}</div></div>
+        <div className="kartu"><div className="kpi-l">Komentar negatif</div><div className="kpi-v text-rose-700 dark:text-rose-400">{r.komentar_negatif.toLocaleString('id-ID')}</div></div>
       </div>
       <div className="kartu">
         <div className="flex flex-wrap gap-2 items-center">

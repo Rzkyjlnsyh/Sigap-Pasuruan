@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useSesi } from '../App'
-import { api, fmtTanggal, KELAS_SENTIMEN } from '../api/client'
+import { api, fmtTanggal, fmtWaktu, KELAS_SENTIMEN } from '../api/client'
 import type { Berita, DaftarBerita } from '../api/types'
-import { fmtWaktu } from '../api/client'
 
 export default function BeritaHalaman() {
+  const [params] = useSearchParams()
   const [data, setData] = useState<DaftarBerita | null>(null)
   const [topik, setTopik] = useState('')
   const [sentimen, setSentimen] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => params.get('q') ?? '')
+  const [qDebounced, setQDebounced] = useState(() => params.get('q') ?? '')
   const [halaman, setHalaman] = useState(1)
   const [daftarTopik, setDaftarTopik] = useState<[string, number][]>([])
   const [wilayah, setWilayah] = useState<string[]>([])
@@ -18,29 +19,52 @@ export default function BeritaHalaman() {
   const [detail, setDetail] = useState<Berita | null>(null)
   const [pesanPanel, setPesanPanel] = useState<{ ok: boolean; teks: string } | null>(null)
   const [galat, setGalat] = useState('')
+  const [refreshTick, setRefreshTick] = useState(0)
   const { bolehUbah } = useSesi()
   const nav = useNavigate()
+
+  // Sinkronkan pencarian dari kotak cari topbar (?q=...)
+  useEffect(() => {
+    const qUrl = params.get('q') ?? ''
+    setQ(qUrl)
+    setQDebounced(qUrl)
+    setHalaman(1)
+  }, [params])
+
+  // Debounce 250ms agar mengetik cepat tidak membanjiri API
+  useEffect(() => {
+    const id = window.setTimeout(() => setQDebounced(q), 250)
+    return () => window.clearTimeout(id)
+  }, [q])
 
   const bukaDetail = useCallback(async (id: number) => {
     setPilihId(id); setDetail(null); setPesanPanel(null)
     try { setDetail(await api.get<Berita>(`/api/v1/berita/${id}`)) } catch (e) { setPesanPanel({ ok: false, teks: (e as Error).message }) }
   }, [])
 
-  const muat = useCallback(async () => {
-    try {
-      const p = new URLSearchParams({ halaman: String(halaman), per_halaman: '40' })
-      if (topik) p.set('topik', topik)
-      if (sentimen) p.set('sentimen', sentimen)
-      if (lokasi) p.set('lokasi', lokasi)
-      if (q) p.set('q', q)
-      setData(await api.get<DaftarBerita>(`/api/v1/berita?${p}`))
-    } catch (e) { setGalat((e as Error).message) }
-  }, [halaman, topik, sentimen, lokasi, q])
-
-  useEffect(() => { muat() }, [muat])
+  // Muat daftar berita dengan AbortController (anti-race-condition)
   useEffect(() => {
-    api.get<{ per_topik_30: [string, number][] }>('/api/v1/ringkasan').then((r) => setDaftarTopik(r.per_topik_30)).catch(() => {})
-    api.get<Record<string, unknown>>('/api/v1/wilayah').then((w) => setWilayah(Object.keys(w).sort())).catch(() => {})
+    const ac = new AbortController()
+    const p = new URLSearchParams({ halaman: String(halaman), per_halaman: '40' })
+    if (topik) p.set('topik', topik)
+    if (sentimen) p.set('sentimen', sentimen)
+    if (lokasi) p.set('lokasi', lokasi)
+    if (qDebounced) p.set('q', qDebounced)
+    setGalat('')
+    api
+      .get<DaftarBerita>(`/api/v1/berita?${p}`, { signal: ac.signal })
+      .then(setData)
+      .catch((e) => {
+        if ((e as Error).name !== 'AbortError') setGalat((e as Error).message)
+      })
+    return () => ac.abort()
+  }, [halaman, topik, sentimen, lokasi, qDebounced, refreshTick])
+
+  useEffect(() => {
+    const ac = new AbortController()
+    api.get<{ per_topik_30: [string, number][] }>('/api/v1/ringkasan', { signal: ac.signal }).then((r) => setDaftarTopik(r.per_topik_30)).catch(() => {})
+    api.get<Record<string, unknown>>('/api/v1/wilayah', { signal: ac.signal }).then((w) => setWilayah(Object.keys(w).sort())).catch(() => {})
+    return () => ac.abort()
   }, [])
 
   const halMaks = data ? Math.max(1, Math.ceil(data.total / data.per_halaman)) : 1
@@ -90,7 +114,7 @@ export default function BeritaHalaman() {
         <PanelTinjauan id={pilihId} detail={detail} pesan={pesanPanel} bolehKoreksi={bolehUbah('koreksi')}
           daftarTopik={daftarTopik.map(([t]) => t)} wilayah={wilayah}
           tutup={() => { setPilihId(null); setDetail(null) }}
-          muatUlang={() => { muat(); bukaDetail(pilihId) }}
+          muatUlang={() => { setRefreshTick((n) => n + 1); bukaDetail(pilihId) }}
           keIsu={() => nav('/isu')} />
       )}
     </div>
@@ -121,10 +145,16 @@ function PanelTinjauan({ id, detail, pesan, bolehKoreksi, daftarTopik, wilayah, 
     } catch (e) { setGalatKoreksi((e as Error).message) }
   }
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') tutup() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [tutup])
+
   return (
-    <div className="fixed inset-0 z-30 flex">
-      <div className="flex-1 bg-black/30" onClick={tutup} />
-      <div className="w-full sm:w-[520px] bg-white dark:bg-stone-900 h-full overflow-y-auto border-l border-stone-200 dark:border-stone-800 p-5">
+    <div className="fixed inset-0 z-[var(--z-modal)] flex">
+      <div className="flex-1 bg-black/50 backdrop-blur-sm" onClick={tutup} />
+      <div className="w-full sm:w-[520px] bg-[var(--sk-card)] text-[var(--sk-fg)] h-full overflow-y-auto border-l border-[var(--sk-line)] p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-2 mb-3">
           <button className="btn btn-sm" onClick={tutup}>Tutup</button>
           {detail?.tautan && <a className="btn btn-sm" href={detail.tautan} target="_blank" rel="noopener noreferrer">Buka sumber asli</a>}
@@ -150,7 +180,7 @@ function PanelTinjauan({ id, detail, pesan, bolehKoreksi, daftarTopik, wilayah, 
             {detail.ringkas_ai
               ? <div className="pesan bg-emerald-50 text-emerald-900 dark:bg-emerald-900/20 dark:text-emerald-300 mt-3"><b>Ringkasan AI:</b> {detail.ringkas_ai}{detail.alasan_ai ? ` — ${detail.alasan_ai}` : ''}</div>
               : <div className="pesan bg-stone-100 dark:bg-stone-800 mt-3">Ringkasan AI belum dinilai — baru leksikon kata kunci (skor {detail.skor}).</div>}
-            {detail.dikoreksi?.length ? <div className="text-[11px] text-sky-600 mt-1">sudah dikoreksi analis: {detail.dikoreksi.join(', ')}</div> : null}
+            {detail.dikoreksi?.length ? <div className="text-[11px] text-sky-700 dark:text-sky-300 mt-1">sudah dikoreksi analis: {detail.dikoreksi.join(', ')}</div> : null}
 
             <h3 className="kartu-judul mt-5">Tinjauan analis <span className="r">{bolehKoreksi ? '' : 'hanya admin/analis'}</span></h3>
             {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
@@ -192,9 +222,9 @@ function BarisBerita({ b, onKlik }: { b: Berita; onKlik: () => void }) {
         {b.ringkas_ai && <div className="text-[11px] text-stone-500 mt-0.5 line-clamp-2">{b.ringkas_ai}</div>}
         <div className="text-[11px] text-stone-400 mt-0.5 flex gap-2 flex-wrap">
           {b.urgensi ? <span>urgensi {b.urgensi}/5</span> : null}
-          {b.krisis ? <span className="text-rose-600 font-semibold">berpotensi krisis</span> : null}
+          {b.krisis ? <span className="text-rose-700 dark:text-rose-300 font-semibold">berpotensi krisis</span> : null}
           {b.berlabel_ai ? <span>label AI</span> : <span>label leksikon</span>}
-          {b.dikoreksi?.length ? <span className="text-sky-600">dikoreksi analis ({b.dikoreksi.join(', ')})</span> : null}
+          {b.dikoreksi?.length ? <span className="text-sky-700 dark:text-sky-300">dikoreksi analis ({b.dikoreksi.join(', ')})</span> : null}
         </div>
       </td>
       <td className="text-xs whitespace-nowrap">{b.media}</td>

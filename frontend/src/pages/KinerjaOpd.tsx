@@ -36,8 +36,8 @@ export default function KinerjaOpd() {
               <tr key={i.opd}>
                 <td className="font-medium">{i.opd}</td>
                 <td className="text-right tabular-nums">{fmtAngka(i.n)}</td>
-                <td className="text-right tabular-nums text-rose-600">{fmtAngka(i.neg)}</td>
-                <td className="text-right tabular-nums text-emerald-600">{fmtAngka(i.pos)}</td>
+                <td className="text-right tabular-nums text-rose-700 dark:text-rose-300 font-medium">{fmtAngka(i.neg)}</td>
+                <td className="text-right tabular-nums text-emerald-700 dark:text-emerald-300 font-medium">{fmtAngka(i.pos)}</td>
                 <td className="text-right tabular-nums">{fmtAngka(i.kritis)}</td>
                 <td><div className="h-1.5 bg-stone-100 dark:bg-stone-800 rounded-full min-w-24"><div className="h-full bg-sigap-500 rounded-full" style={{ width: `${(i.n / maks) * 100}%` }} /></div></td>
                 <td className="text-right tabular-nums">{i.persen_negatif}%</td>
