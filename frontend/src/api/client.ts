@@ -1,5 +1,8 @@
 /** Klien API SIGAP — sesi kuki HttpOnly; setiap permintaan tulis menyertakan header CSRF. */
 
+/** Akar aplikasi (mis. "/baru") — mengikuti `base` Vite agar bisa dipasang di sub-path. */
+const AKAR = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+
 export class GalatAPI extends Error {
   status: number
   constructor(status: number, pesan: string) {
@@ -13,7 +16,7 @@ async function minta<T>(jalan: string, opsi: RequestInit = {}): Promise<T> {
   const headers = new Headers(opsi.headers)
   if (opsi.body) headers.set('Content-Type', 'application/json')
   if (tulis) headers.set('X-Sigap-CSRF', '1')
-  const r = await fetch(jalan, { ...opsi, headers, credentials: 'same-origin' })
+  const r = await fetch(AKAR + jalan, { ...opsi, headers, credentials: 'same-origin' })
   if (!r.ok) {
     let pesan = `HTTP ${r.status}`
     try {
@@ -34,7 +37,7 @@ export const api = {
     minta<T>(jalan, { method: 'POST', body: badan === undefined ? undefined : JSON.stringify(badan) }),
   delete: <T>(jalan: string) => minta<T>(jalan, { method: 'DELETE' }),
   unduh: async (jalan: string, namaBerkas: string) => {
-    const r = await fetch(jalan, { credentials: 'same-origin' })
+    const r = await fetch(AKAR + jalan, { credentials: 'same-origin' })
     if (!r.ok) throw new GalatAPI(r.status, `Unduhan gagal (HTTP ${r.status})`)
     const blob = await r.blob()
     const url = URL.createObjectURL(blob)
