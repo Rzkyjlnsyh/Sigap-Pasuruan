@@ -58,7 +58,10 @@ class Klien(Base):
     notif_wa: Mapped[str] = mapped_column(String(200), default="")
     koran_telegram: Mapped[str] = mapped_column(String(200), default="")
     lembar_sosmed: Mapped[str] = mapped_column(String(300), default="")
-    lembar_terakhir: Mapped[str | None] = mapped_column(DateTime)
+    lembar_platform: Mapped[str] = mapped_column(String(120), default="tiktok", nullable=False)
+    lembar_hash: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    meta_page_ids: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    lembar_terakhir: Mapped[datetime | None] = mapped_column(DateTime)
     dibuat: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 

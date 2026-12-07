@@ -61,18 +61,24 @@ def _laporan_mingguan(s):
 
 
 def _sosmed(s):
+    from app.services.connectors import ai_sosmed, meta, muse_sheet, youtube_search
     from app.services.social_monitor import tarik
 
     tarik(s)
+    youtube_search.jalankan(s)
+    meta.jalankan(s)
+    muse_sheet.jalankan_semua(s)
+    ai_sosmed.nilai_konten_sosmed(s)
     from app.services.agents import jalankan as ag
 
     ag(s)
 
 
 def _lembar(s):
-    from app.services.sheet_import import jalankan_impor
+    from app.services.connectors import ai_sosmed, muse_sheet
 
-    jalankan_impor(s)
+    muse_sheet.jalankan_semua(s)
+    ai_sosmed.nilai_konten_sosmed(s)
 
 
 def _koran(s):

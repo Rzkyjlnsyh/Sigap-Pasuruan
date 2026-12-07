@@ -103,6 +103,10 @@ def _serialize_klien(s: OrmSession, k: Klien) -> dict:
         "kuota_situs_opd": k.kuota_situs_opd,
         "kuota_akun": k.kuota_akun,
         "batas_biaya_ai_harian": k.batas_biaya_ai_harian,
+        "lembar_sosmed": k.lembar_sosmed or "",
+        "lembar_platform": k.lembar_platform or "tiktok",
+        "lembar_terakhir": iso_wib(k.lembar_terakhir),
+        "meta_page_ids": k.meta_page_ids or "",
         "dibuat": iso_wib(k.dibuat),
         "statistik": {
             "pengguna": s.query(Pengguna).filter(Pengguna.klien_id == k.id, Pengguna.peran != "pemilik").count(),
@@ -195,6 +199,9 @@ class KlienUbahIn(BaseModel):
     kuota_sumber: int | None = Field(default=None, ge=1, le=200)
     kuota_situs_opd: int | None = Field(default=None, ge=1, le=500)
     batas_biaya_ai_harian: float | None = Field(default=None, ge=0, le=10_000_000)
+    lembar_sosmed: str | None = Field(default=None, max_length=300)
+    lembar_platform: str | None = Field(default=None, max_length=120)
+    meta_page_ids: str | None = Field(default=None, max_length=300)
 
 
 @router.patch("/klien/{klien_id}")
@@ -203,18 +210,91 @@ def ubah_klien(klien_id: int, badan: KlienUbahIn, request: Request, aktor: Aktor
     k = s.get(Klien, klien_id)
     if not k:
         raise HTTPException(404, "Klien tidak ditemukan.")
+    if badan.lembar_sosmed is not None and badan.lembar_sosmed.strip():
+        from app.services.connectors.muse_sheet import url_ekspor_csv
+
+        try:
+            url_ekspor_csv(badan.lembar_sosmed)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
     perubahan: list[str] = []
     for field in ("nama", "domain", "aktif", "lisensi_mulai", "lisensi_sampai",
-                  "kuota_kata_kunci", "kuota_sumber", "kuota_situs_opd", "batas_biaya_ai_harian"):
+                  "kuota_kata_kunci", "kuota_sumber", "kuota_situs_opd", "batas_biaya_ai_harian",
+                  "lembar_sosmed", "lembar_platform", "meta_page_ids"):
         v = getattr(badan, field)
         if v is not None:
             if isinstance(v, str):
                 v = v.strip()
             setattr(k, field, v)
+            if field in ("lembar_sosmed", "lembar_platform"):
+                k.lembar_hash = ""   # reset cache hash bila URL/filter diubah
             perubahan.append(f"{field}={v}")
     audit_aman(s, aktor.username, "ubah_klien", k.kode, None, ", ".join(perubahan)[:250], ip_klien(request))
     s.commit()
     return {"item": _serialize_klien(s, k), "pesan": f"Pengaturan klien {k.nama} diperbarui."}
+
+
+@router.post("/klien/{klien_id}/tarik-muse")
+def tarik_muse_klien(klien_id: int, request: Request, aktor: Aktor = Depends(butuh_pemilik),
+                     s: OrmSession = Depends(get_db_session)):
+    """Tarik spreadsheet Muse (TikTok/terkonfigurasi) langsung untuk satu klien + klasifikasi AI."""
+    from app.services.connectors import ai_sosmed, muse_sheet
+
+    k = s.get(Klien, klien_id)
+    if not k:
+        raise HTTPException(404, "Klien tidak ditemukan.")
+    hasil = muse_sheet.jalankan_klien(s, k, paksa=True)
+    if hasil.get("status") == "sukses" and hasil.get("baru", 0) > 0:
+        ai_sosmed.nilai_konten_sosmed(s, klien_id=k.id)
+    audit_aman(s, aktor.username, "tarik_muse", k.kode, None, str(hasil.get("status")), ip_klien(request))
+    s.commit()
+    return hasil
+
+
+# ================================================================ integrasi Meta Graph API (terenkripsi)
+@router.get("/integrasi/meta")
+def status_meta(aktor: Aktor = Depends(butuh_pemilik), s: OrmSession = Depends(get_db_session)):
+    from app.services import integrasi
+
+    return integrasi.ringkasan_meta(s)
+
+
+class MetaIn(BaseModel):
+    ig_user_id: str = Field(default="", max_length=64)
+    versi: str = Field(default="v21.0", max_length=16)
+    token: str = Field(default="", max_length=400)
+
+
+@router.post("/integrasi/meta")
+def simpan_meta(badan: MetaIn, request: Request, aktor: Aktor = Depends(butuh_pemilik),
+                s: OrmSession = Depends(get_db_session)):
+    from app.services import integrasi
+
+    res = integrasi.simpan_meta(s, badan.ig_user_id, badan.versi, badan.token.strip() or None)
+    audit_aman(s, aktor.username, "ubah_integrasi_meta", badan.ig_user_id or "-", None,
+               f"versi {badan.versi} · token {'diganti' if badan.token.strip() else 'dipertahankan'}", ip_klien(request))
+    return res
+
+
+@router.post("/integrasi/meta/uji")
+def uji_meta(badan: MetaIn, request: Request, aktor: Aktor = Depends(butuh_pemilik),
+             s: OrmSession = Depends(get_db_session)):
+    from app.services import integrasi
+
+    res = integrasi.uji_meta(s, badan.ig_user_id or None, badan.versi or None, badan.token.strip() or None)
+    audit_aman(s, aktor.username, "uji_integrasi_meta", badan.ig_user_id or "-", None,
+               "ok" if res.get("ok") else str(res.get("pesan"))[:180], ip_klien(request))
+    return res
+
+
+@router.delete("/integrasi/meta/token")
+def hapus_token_meta(request: Request, aktor: Aktor = Depends(butuh_pemilik),
+                     s: OrmSession = Depends(get_db_session)):
+    from app.services import integrasi
+
+    res = integrasi.hapus_token_meta(s)
+    audit_aman(s, aktor.username, "hapus_token_meta", "meta", None, None, ip_klien(request))
+    return res
 
 
 # ================================================================ moderasi pantauan lintas klien (paginated)

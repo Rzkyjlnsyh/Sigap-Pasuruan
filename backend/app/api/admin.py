@@ -53,7 +53,7 @@ def _jalankan_job(nama: str, fn, aktor: str, ip: str) -> str:
 
 
 class JobIn(BaseModel):
-    job: str = Field(pattern="^(pipeline|laporan|sosmed|youtube|lembar|cadangan|agen|klasifikasi-ulang)$")
+    job: str = Field(pattern="^(pipeline|laporan|sosmed|youtube|meta|muse|lembar|cadangan|agen|klasifikasi-ulang)$")
     llm: bool = True
     semua_sumber: bool = False
     jenis: str = "harian"
@@ -88,14 +88,28 @@ def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_me
         tarik(sesi)
 
     def _youtube(sesi):
-        from app.services.youtube import jalankan as yt
+        from app.services.connectors import ai_sosmed, youtube_search
 
-        yt(sesi)
+        youtube_search.jalankan(sesi)
+        if badan.llm:
+            ai_sosmed.nilai_konten_sosmed(sesi)
+
+    def _meta(sesi):
+        from app.services.connectors import ai_sosmed, meta
+
+        meta.jalankan(sesi)
+        if badan.llm:
+            ai_sosmed.nilai_konten_sosmed(sesi)
+
+    def _muse(sesi):
+        from app.services.connectors import ai_sosmed, muse_sheet
+
+        muse_sheet.jalankan_semua(sesi, paksa=True)
+        if badan.llm:
+            ai_sosmed.nilai_konten_sosmed(sesi)
 
     def _lembar(sesi):
-        from app.services.sheet_import import jalankan_impor
-
-        jalankan_impor(sesi)
+        _muse(sesi)
 
     def _cadangan(sesi):
         from app.services.backup import jalankan as bk
@@ -109,7 +123,8 @@ def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_me
 
     peta = {
         "pipeline": _pipeline, "laporan": _laporan, "sosmed": _sosmed, "youtube": _youtube,
-        "lembar": _lembar, "cadangan": _cadangan, "agen": _agen, "klasifikasi-ulang": _klasifikasi_ulang,
+        "meta": _meta, "muse": _muse, "lembar": _lembar, "cadangan": _cadangan, "agen": _agen,
+        "klasifikasi-ulang": _klasifikasi_ulang,
     }
     pesan = _jalankan_job(badan.job, peta[badan.job], aktor.username, ip)
     return {"pesan": pesan, "job": _JOB}

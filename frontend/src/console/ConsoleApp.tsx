@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity, Building2, CheckCircle2, Cpu, Database, Eye, EyeOff, Filter, KeyRound,
   LogOut, Menu, Moon, Play, Plus, RefreshCw, Search, Server, Settings2, ShieldAlert,
@@ -14,7 +14,7 @@ const MENU_KONSOL: { id: MenuId; label: string; ikon: typeof Activity }[] = [
   { id: 'ringkasan', label: 'Ringkasan & Mesin', ikon: Activity },
   { id: 'klien', label: 'Klien & Lisensi', ikon: Building2 },
   { id: 'moderasi', label: 'Moderasi Pantauan', ikon: Filter },
-  { id: 'ai', label: 'Penyedia AI', ikon: Cpu },
+  { id: 'ai', label: 'AI & Integrasi', ikon: Cpu },
   { id: 'sistem', label: 'Jadwal & Audit', ikon: Settings2 },
 ]
 
@@ -38,7 +38,7 @@ export default function ConsoleApp({ gelap, setGelap }: { gelap: boolean; setGel
     return () => document.removeEventListener('keydown', onKey)
   }, [drawerBuka])
 
-  if (muat) return <div className="muat">Memeriksa sesi pengelola…</div>
+  if (muat) return <div className="muat">Memeriksa sesi pengelolaâ€¦</div>
   if (!saya || saya.peran !== 'pemilik') {
     return <LoginKonsol gelap={gelap} setGelap={setGelap} masuk={masuk} peranSalah={Boolean(saya && saya.peran !== 'pemilik')} keluar={keluar} />
   }
@@ -154,7 +154,7 @@ export default function ConsoleApp({ gelap, setGelap }: { gelap: boolean; setGel
             {menu === 'ringkasan' && <RingkasanMesin />}
             {menu === 'klien' && <KlienPanel />}
             {menu === 'moderasi' && <ModerasiPanel />}
-            {menu === 'ai' && <AiPanel />}
+            {menu === 'ai' && <div className="space-y-4"><AiPanel /><MetaPanel /></div>}
             {menu === 'sistem' && <SistemAuditPanel />}
           </main>
         </div>
@@ -254,7 +254,7 @@ function LoginKonsol({
         )}
         {galat && <div className="pesan-galat mt-3">{galat}</div>}
         <button type="submit" className="btn btn-pri w-full justify-center mt-5 py-2.5" disabled={jalan}>
-          {jalan ? 'Memverifikasi…' : 'Masuk ke Konsol Pengelola'}
+          {jalan ? 'Memverifikasiâ€¦' : 'Masuk ke Konsol Pengelola'}
         </button>
       </form>
     </div>
@@ -294,36 +294,36 @@ function RingkasanMesin() {
     }
   }
 
-  if (!r) return <div className="muat">Memuat ringkasan mesin…</div>
+  if (!r) return <div className="muat">Memuat ringkasan mesinâ€¦</div>
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="kartu">
+<div className="kartu">
           <div className="kpi-l">Tenant aktif</div>
           <div className="kpi-v mt-1">{r.klien_aktif}/{r.klien_total}</div>
           <div className="text-[11px] teks-redup mt-1">{r.pengguna_total} pengguna terdaftar</div>
         </div>
-        <div className="kartu">
+<div className="kartu">
           <div className="kpi-l">Total artikel</div>
           <div className="kpi-v mt-1">{fmtAngka(r.artikel_total)}</div>
           <div className="text-[11px] teks-redup mt-1">{fmtAngka(r.berlabel_ai)} berlabel AI</div>
         </div>
-        <div className="kartu">
+<div className="kartu">
           <div className="kpi-l">Pantauan aktif</div>
           <div className="kpi-v mt-1">{fmtAngka(r.kata_kunci_aktif + r.situs_opd_aktif + r.sumber_aktif)}</div>
           <div className="text-[11px] teks-redup mt-1">
             {r.kata_kunci_dikecualikan + r.situs_opd_dikecualikan + r.sumber_dikecualikan} dikecualikan
           </div>
         </div>
-        <div className="kartu">
+<div className="kartu">
           <div className="kpi-l">Penyedia AI</div>
           <div className={`kpi-v mt-1 ${r.ai_provider.siap ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
             {r.ai_provider.siap ? 'Siap' : 'Belum diisi'}
           </div>
           <div className="text-[11px] teks-redup mt-1 truncate">{r.ai_provider.model}</div>
         </div>
-        <div className="kartu">
+<div className="kartu">
           <div className="kpi-l">Biaya AI hari ini</div>
           <div className="kpi-v mt-1">Rp{fmtAngka(Math.round(r.ai.biaya_hari_ini))}</div>
           <div className="text-[11px] teks-redup mt-1">Total Rp{fmtAngka(Math.round(r.ai.biaya_total))}</div>
@@ -341,7 +341,10 @@ function RingkasanMesin() {
           {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
           <div className="flex flex-wrap gap-2">
             {[
-              ['pipeline', 'Jalankan Pipeline Berita'],
+              ['pipeline', 'Pipeline Berita'],
+              ['muse', 'Tarik TikTok (Muse)'],
+              ['youtube', 'Tarik YouTube (Video & Shorts)'],
+              ['meta', 'Tarik Meta (IG/FB)'],
               ['laporan', 'Buat Laporan PDF'],
               ['cadangan', 'Backup PostgreSQL'],
               ['klasifikasi-ulang', 'Klasifikasi Ulang AI'],
@@ -353,8 +356,8 @@ function RingkasanMesin() {
           </div>
           <div className="text-xs teks-redup">
             Job terakhir: <b>{r.job.nama ?? 'belum ada'}</b>
-            {r.job.mulai ? ` · mulai ${r.job.mulai}` : ''}
-            {r.job.kode != null ? ` · kode ${r.job.kode}` : r.job.nama ? ' · sedang berjalan' : ''}
+            {r.job.mulai ? ` Â· mulai ${r.job.mulai}` : ''}
+            {r.job.kode != null ? ` Â· kode ${r.job.kode}` : r.job.nama ? ' Â· sedang berjalan' : ''}
           </div>
         </div>
 
@@ -365,18 +368,17 @@ function RingkasanMesin() {
           </div>
           {r.cadangan ? (
             <div className="text-sm space-y-1">
-              <div>Status: <b className="uppercase">{r.cadangan.status}</b> · {fmtWaktu(r.cadangan.waktu)}</div>
+              <div>Status: <b className="uppercase">{r.cadangan.status}</b> Â· {fmtWaktu(r.cadangan.waktu)}</div>
               <div className="text-xs teks-redup">
-                Ukuran {(r.cadangan.ukuran / 1024).toFixed(0)} KB · {fmtAngka(r.cadangan.artikel)} artikel terverifikasi
+                Ukuran {(r.cadangan.ukuran / 1024).toFixed(0)} KB Â· {fmtAngka(r.cadangan.artikel)} artikel terverifikasi
               </div>
             </div>
           ) : (
-            <div className="text-xs teks-redup">Belum ada catatan cadangan — klik "Backup PostgreSQL" untuk uji sekarang.</div>
+            <div className="text-xs teks-redup">Belum ada catatan cadangan â€” klik "Backup PostgreSQL" untuk uji sekarang.</div>
           )}
         </div>
       </div>
-
-      <div className="kartu">
+<div className="kartu">
         <h3 className="kartu-judul">10 eksekusi sinkronisasi terakhir</h3>
         <div className="tblwrap">
           <table className="tabel">
@@ -391,7 +393,7 @@ function RingkasanMesin() {
                   <td><span className="chip">{x.status}</span></td>
                   <td className="text-right tabular-nums text-xs">{x.jumlah_masuk}</td>
                   <td className="text-right tabular-nums text-xs">{x.jumlah_diterima}</td>
-                  <td className="text-xs teks-redup max-w-sm truncate">{x.pesan || '—'}</td>
+                  <td className="text-xs teks-redup max-w-sm truncate">{x.pesan || 'â€”'}</td>
                 </tr>
               ))}
             </tbody>
@@ -407,18 +409,56 @@ interface KlienItem {
   id: number; kode: string; nama: string; domain: string; aktif: boolean
   lisensi_mulai: string; lisensi_sampai: string
   kuota_kata_kunci: number; kuota_sumber: number; kuota_situs_opd: number; batas_biaya_ai_harian: number
+  lembar_sosmed: string; lembar_platform: string; lembar_terakhir: string | null; meta_page_ids: string
   statistik: { pengguna: number; kata_kunci: number; opd: number; situs_opd: number; sumber: number; artikel: number }
 }
 
 function KlienPanel() {
   const [items, setItems] = useState<KlienItem[] | null>(null)
   const [bukaForm, setBukaForm] = useState(false)
+  const [editMuse, setEditMuse] = useState<KlienItem | null>(null)
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
+  const [tarikId, setTarikId] = useState<number | null>(null)
 
   const muat = useCallback(() => {
     api.get<{ items: KlienItem[] }>('/api/v1/pemilik/klien').then((j) => setItems(j.items)).catch(() => {})
   }, [])
   useEffect(() => { muat() }, [muat])
+
+  async function simpanMuse(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!editMuse) return
+    setPesan(null)
+    const f = new FormData(e.currentTarget)
+    try {
+      const res = await api.patch<{ pesan: string }>(`/api/v1/pemilik/klien/${editMuse.id}`, {
+        lembar_sosmed: String(f.get('lembar_sosmed') || ''),
+        lembar_platform: String(f.get('lembar_platform') || 'tiktok'),
+      })
+      setPesan({ ok: true, teks: res.pesan })
+      setEditMuse(null)
+      muat()
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
+  }
+
+  async function tarikMuse(k: KlienItem) {
+    setPesan(null)
+    setTarikId(k.id)
+    try {
+      const res = await api.post<{ status: string; baru?: number; lolos_kata?: number; pesan?: string }>(`/api/v1/pemilik/klien/${k.id}/tarik-muse`)
+      setPesan({
+        ok: res.status === 'sukses' || res.status === 'cache_hit',
+        teks: res.pesan || `Impor Muse ${k.nama}: ${res.baru ?? 0} konten baru (${res.lolos_kata ?? 0} cocok kata kunci).`,
+      })
+      muat()
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    } finally {
+      setTarikId(null)
+    }
+  }
 
   async function tambah(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -474,6 +514,30 @@ function KlienPanel() {
 
       {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
 
+      {editMuse && (
+        <form className="kartu grid md:grid-cols-3 gap-3" onSubmit={simpanMuse}>
+          <div className="md:col-span-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold">Konfigurasi Spreadsheet Muse — {editMuse.nama}</h3>
+              <p className="text-xs teks-redup">Tautkan Google Sheet hasil crawler Muse. Mesin hanya memfilter kolom platform yang dipilih dan mencocokkan kata kunci aktif klien.</p>
+            </div>
+            <button type="button" className="btn btn-sec btn-sm" onClick={() => setEditMuse(null)}>Tutup</button>
+          </div>
+          <label className="md:col-span-2">
+            <span className="label">URL Google Sheet Muse (publik / anyone with link)</span>
+            <input name="lembar_sosmed" className="inp" defaultValue={editMuse.lembar_sosmed || ''} placeholder="https://docs.google.com/spreadsheets/d/.../edit?gid=..." />
+          </label>
+          <label>
+            <span className="label">Filter kolom platform (pisahkan koma)</span>
+            <input name="lembar_platform" className="inp" defaultValue={editMuse.lembar_platform || 'tiktok'} placeholder="tiktok" />
+          </label>
+          <div className="md:col-span-3 flex gap-2">
+            <button type="submit" className="btn btn-pri btn-sm">Simpan Sumber Muse</button>
+            <button type="button" className="btn btn-sec btn-sm" onClick={() => setEditMuse(null)}>Batal</button>
+          </div>
+        </form>
+      )}
+
       {bukaForm && (
         <form className="kartu grid md:grid-cols-3 gap-3" onSubmit={tambah}>
           <label><span className="label">Kode unik (slug)</span><input name="kode" className="inp" placeholder="pemkab-tulungagung" required /></label>
@@ -487,14 +551,13 @@ function KlienPanel() {
           <label><span className="label">Kuota situs OPD</span><input name="kuota_situs_opd" type="number" className="inp" defaultValue={120} /></label>
           <label><span className="label">Username admin awal (opsional)</span><input name="admin_username" className="inp" placeholder="admin_ta" /></label>
           <label><span className="label">Nama tampil admin</span><input name="admin_nama" className="inp" placeholder="Admin Diskominfo" /></label>
-          <label><span className="label">Sandi awal admin (min. 10 karakter)</span><input name="admin_sandi" type="password" className="inp" placeholder="Sandi kuat…" /></label>
+          <label><span className="label">Sandi awal admin (min. 10 karakter)</span><input name="admin_sandi" type="password" className="inp" placeholder="Sandi kuatâ€¦" /></label>
           <div className="md:col-span-3 flex gap-2">
             <button type="submit" className="btn btn-pri">Simpan Klien Baru</button>
           </div>
         </form>
       )}
-
-      <div className="kartu">
+<div className="kartu">
         <div className="tblwrap">
           <table className="tabel">
             <thead>
@@ -515,15 +578,15 @@ function KlienPanel() {
                     <div className="text-xs font-mono teks-redup">{k.kode}</div>
                   </td>
                   <td className="text-xs">
-                    <div>{k.domain || '—'}</div>
+                    <div>{k.domain || 'â€”'}</div>
                     <div className="teks-redup">{k.lisensi_mulai} s.d. {k.lisensi_sampai}</div>
                   </td>
                   <td className="text-xs space-y-0.5">
                     <div>Kata kunci: <b>{k.statistik.kata_kunci}/{k.kuota_kata_kunci}</b></div>
-                    <div>Situs OPD: <b>{k.statistik.situs_opd}/{k.kuota_situs_opd}</b> · Sumber: <b>{k.statistik.sumber}/{k.kuota_sumber}</b></div>
+                    <div>Situs OPD: <b>{k.statistik.situs_opd}/{k.kuota_situs_opd}</b> Â· Sumber: <b>{k.statistik.sumber}/{k.kuota_sumber}</b></div>
                   </td>
                   <td className="text-xs space-y-0.5">
-                    <div><Users className="w-3 h-3 inline mr-1" />{k.statistik.pengguna} akun · {k.statistik.opd} OPD</div>
+                    <div><Users className="w-3 h-3 inline mr-1" />{k.statistik.pengguna} akun Â· {k.statistik.opd} OPD</div>
                     <div className="teks-redup">{fmtAngka(k.statistik.artikel)} artikel</div>
                   </td>
                   <td>
@@ -531,7 +594,15 @@ function KlienPanel() {
                       {k.aktif ? 'aktif' : 'nonaktif'}
                     </span>
                   </td>
-                  <td className="text-right">
+                  <td className="text-right space-x-1 whitespace-nowrap">
+                    <button type="button" className="btn btn-sm" onClick={() => setEditMuse(k)}>
+                      Muse ({k.lembar_platform || 'tiktok'})
+                    </button>
+                    {k.lembar_sosmed && (
+                      <button type="button" className="btn btn-sm" disabled={tarikId === k.id} onClick={() => tarikMuse(k)}>
+                        {tarikId === k.id ? 'Menarikâ€¦' : 'Tarik Muse'}
+                      </button>
+                    )}
                     <button type="button" className="btn btn-sm" onClick={() => toggleAktif(k)}>
                       {k.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                     </button>
@@ -541,7 +612,7 @@ function KlienPanel() {
             </tbody>
           </table>
         </div>
-        {!items && <div className="muat">Memuat daftar klien…</div>}
+        {!items && <div className="muat">Memuat daftar klienâ€¦</div>}
       </div>
     </div>
   )
@@ -626,17 +697,16 @@ function ModerasiPanel() {
           </select>
           <div className="relative flex-1 min-w-44">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 teks-redup" />
-            <input className="inp !pl-8 !py-1.5 text-xs" placeholder="Cari kata kunci, OPD, atau URL…" value={q}
+            <input className="inp !pl-8 !py-1.5 text-xs" placeholder="Cari kata kunci, OPD, atau URLâ€¦" value={q}
               onChange={(e) => { setQ(e.target.value); setHalaman(1) }} />
           </div>
         </div>
         {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
       </div>
-
-      <div className="kartu">
+<div className="kartu">
         <div className="kartu-judul">
           <span>Daftar pantauan lintas klien</span>
-          <span className="r">{data ? `${fmtAngka(data.total)} item · hal. ${data.halaman}/${halMaks}` : ''}</span>
+          <span className="r">{data ? `${fmtAngka(data.total)} item Â· hal. ${data.halaman}/${halMaks}` : ''}</span>
         </div>
         <div className="tblwrap">
           <table className="tabel">
@@ -662,7 +732,7 @@ function ModerasiPanel() {
                       </span>
                     )}
                   </td>
-                  <td className="text-xs teks-redup max-w-xs truncate">{it.catatan_moderasi || '—'}</td>
+                  <td className="text-xs teks-redup max-w-xs truncate">{it.catatan_moderasi || 'â€”'}</td>
                   <td className="text-right">
                     {it.dikecualikan ? (
                       <button type="button" className="btn btn-sm" onClick={() => ubahModerasi(it, false)}>Aktifkan</button>
@@ -677,7 +747,7 @@ function ModerasiPanel() {
             </tbody>
           </table>
         </div>
-        {!data && <div className="muat">Memuat daftar pantauan…</div>}
+        {!data && <div className="muat">Memuat daftar pantauanâ€¦</div>}
         {data && !data.items.length && <div className="muat">Tidak ada item yang cocok.</div>}
         {data && data.total > data.per_halaman && (
           <div className="flex justify-between items-center mt-3">
@@ -750,7 +820,7 @@ function AiPanel() {
         <label className="block"><span className="label">URL Endpoint API</span><input className="inp" value={url} onChange={(e) => setUrl(e.target.value)} required /></label>
         <label className="block"><span className="label">Nama Model</span><input className="inp" value={model} onChange={(e) => setModel(e.target.value)} required /></label>
         <label className="block">
-          <span className="label">API Key {info?.kunci_ada ? `(tersimpan: ${info.kunci_samar} — kosongkan untuk mempertahankan)` : ''}</span>
+          <span className="label">API Key {info?.kunci_ada ? `(tersimpan: ${info.kunci_samar} â€” kosongkan untuk mempertahankan)` : ''}</span>
           <input type="password" className="inp" value={kunci} onChange={(e) => setKunci(e.target.value)} placeholder="sk-..." autoComplete="off" />
         </label>
         <div className="flex flex-wrap gap-2 pt-1">
@@ -759,6 +829,92 @@ function AiPanel() {
           {info?.kunci_ada && <button type="button" className="btn text-rose-700 dark:text-rose-300" onClick={hapusKunci}>Hapus Kunci</button>}
         </div>
       </form>
+    </div>
+  )
+}
+
+interface MetaInfo { siap: boolean; token_ada: boolean; token_samar: string; ig_user_id: string; versi: string }
+
+function MetaPanel() {
+  const [info, setInfo] = useState<MetaInfo | null>(null)
+  const [igId, setIgId] = useState('')
+  const [versi, setVersi] = useState('v21.0')
+  const [token, setToken] = useState('')
+  const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
+  const [jalan, setJalan] = useState(false)
+
+  useEffect(() => {
+    api.get<MetaInfo>('/api/v1/pemilik/integrasi/meta').then((j) => {
+      setInfo(j); setIgId(j.ig_user_id); setVersi(j.versi || 'v21.0')
+    }).catch(() => {})
+  }, [])
+
+  async function simpan(e: React.FormEvent) {
+    e.preventDefault(); setPesan(null); setJalan(true)
+    try {
+      const res = await api.post<MetaInfo>('/api/v1/pemilik/integrasi/meta', { ig_user_id: igId, versi, token })
+      setInfo(res); setToken('')
+      setPesan({ ok: true, teks: 'Konfigurasi Meta Graph API tersimpan terenkripsi (AES-256-GCM).' })
+    } catch (err) { setPesan({ ok: false, teks: (err as Error).message }) } finally { setJalan(false) }
+  }
+
+  async function uji() {
+    setPesan(null); setJalan(true)
+    try {
+      const res = await api.post<{ ok: boolean; pesan: string }>('/api/v1/pemilik/integrasi/meta/uji', { ig_user_id: igId, versi, token })
+      setPesan({ ok: res.ok, teks: res.pesan })
+    } catch (err) { setPesan({ ok: false, teks: (err as Error).message }) } finally { setJalan(false) }
+  }
+
+  async function hapusToken() {
+    setPesan(null)
+    try {
+      setInfo(await api.delete<MetaInfo>('/api/v1/pemilik/integrasi/meta/token'))
+      setPesan({ ok: true, teks: 'Token akses Meta dihapus.' })
+    } catch (err) { setPesan({ ok: false, teks: (err as Error).message }) }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="kartu max-w-2xl space-y-3">
+        <div className="kartu-judul !mb-0">
+          <span className="flex items-center gap-2"><KeyRound className="w-4 h-4" /> Meta Graph API (Instagram &amp; Facebook â€” Tanpa Komentar)</span>
+          {info && (
+            <span className={`chip ${info.siap ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200'}`}>
+              {info.siap ? `Siap (${info.token_samar})` : 'Belum diisi'}
+            </span>
+          )}
+        </div>
+        <p className="text-xs teks-redup">
+          Dipakai untuk menarik postingan Instagram Hashtag &amp; halaman publik Meta secara resmi tanpa komentar.
+        </p>
+        {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
+        <form className="space-y-3" onSubmit={simpan}>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block"><span className="label">IG Business Account ID</span><input className="inp" value={igId} onChange={(e) => setIgId(e.target.value)} placeholder="17841400..." /></label>
+            <label className="block"><span className="label">Versi Graph API</span><input className="inp" value={versi} onChange={(e) => setVersi(e.target.value)} placeholder="v21.0" /></label>
+          </div>
+          <label className="block">
+            <span className="label">Access Token {info?.token_ada ? `(tersimpan: ${info.token_samar} â€” kosongkan untuk mempertahankan)` : ''}</span>
+            <input type="password" className="inp" value={token} onChange={(e) => setToken(e.target.value)} placeholder="EAAG..." autoComplete="off" />
+          </label>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="submit" className="btn btn-pri" disabled={jalan}>Simpan Meta API</button>
+            <button type="button" className="btn" onClick={uji} disabled={jalan}>Uji Koneksi Meta</button>
+            {info?.token_ada && <button type="button" className="btn text-rose-700 dark:text-rose-300" onClick={hapusToken}>Hapus Token</button>}
+          </div>
+        </form>
+      </div>
+
+      <div className="kartu max-w-2xl space-y-1">
+        <div className="kartu-judul !mb-0">
+          <span>YouTube (Video &amp; Shorts) â€” Otomatis Tanpa API Key</span>
+          <span className="chip bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200">Aktif bawaan</span>
+        </div>
+        <p className="text-xs teks-redup">
+          Mesin mencari Video Biasa &amp; YouTube Shorts terbaru secara publik berdasarkan kecocokan judul terhadap kata kunci aktif tiap klien (tanpa komentar), lalu divalidasi oleh DeepSeek AI. Untuk TikTok, atur URL Spreadsheet Muse pada menu <b>Klien &amp; Lisensi</b>.
+        </p>
+      </div>
     </div>
   )
 }
@@ -799,7 +955,7 @@ function SistemAuditPanel() {
       <div className="kartu space-y-3">
         <div className="kartu-judul flex-wrap !mb-0">
           <span className="flex items-center gap-2"><SlidersHorizontal className="w-4 h-4" /> Parameter Operasional &amp; Jadwal Crawler</span>
-          <input className="inp max-w-xs !py-1 text-xs" placeholder="Cari parameter atau jadwal…" value={cari} onChange={(e) => setCari(e.target.value)} />
+          <input className="inp max-w-xs !py-1 text-xs" placeholder="Cari parameter atau jadwalâ€¦" value={cari} onChange={(e) => setCari(e.target.value)} />
         </div>
         {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
         <div className="tblwrap">
@@ -823,8 +979,7 @@ function SistemAuditPanel() {
           </table>
         </div>
       </div>
-
-      <div className="kartu">
+<div className="kartu">
         <div className="kartu-judul">
           <span>Jejak Audit Global</span>
           {audit && (
@@ -843,7 +998,7 @@ function SistemAuditPanel() {
                   <td className="text-xs font-medium">{a.aktor}</td>
                   <td className="text-xs"><span className="chip">{a.aksi}</span></td>
                   <td className="text-xs max-w-xs truncate">{a.entitas}</td>
-                  <td className="text-xs teks-redup max-w-xs truncate">{a.nilai_baru || '—'}</td>
+                  <td className="text-xs teks-redup max-w-xs truncate">{a.nilai_baru || 'â€”'}</td>
                   <td className="text-xs font-mono teks-redup">{a.ip}</td>
                 </tr>
               ))}
