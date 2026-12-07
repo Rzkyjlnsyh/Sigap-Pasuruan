@@ -49,10 +49,14 @@
   display: flex;
   flex-direction: column;
   transform: translateX(-105%);
-  transition: transform 0.28s var(--sk-ease), background-color 0.35s var(--sk-ease);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s var(--sk-ease), visibility 0.28s, background-color 0.35s var(--sk-ease);
 }
 .sk-rail-drawer.terbuka {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 .sk-backdrop {
   position: fixed;
@@ -61,6 +65,12 @@
   background: rgba(10, 10, 14, 0.5);
   backdrop-filter: blur(4px);
   animation: sk-fade 0.2s ease-out both;
+}
+@media (min-width: 1024px) {
+  .sk-rail-drawer,
+  .sk-backdrop {
+    display: none;
+  }
 }
 
 .sk-sec {
