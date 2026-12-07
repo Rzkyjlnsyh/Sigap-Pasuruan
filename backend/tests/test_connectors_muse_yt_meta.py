@@ -80,3 +80,15 @@ def test_enkripsi_token_meta(client):
         assert integrasi.ringkasan_meta(s)["token_ada"] is False
     finally:
         s.close()
+
+
+def test_parse_tanggal_wib_suffix_dan_ai_sosmed_tanpa_kunci(client):
+    dt, tgl = parse_tanggal_wib("2026-11-05 10:38 WIB")
+    assert dt is not None and tgl == "2026-11-05"
+    from app.services.connectors import ai_sosmed
+    s = session()
+    try:
+        res = ai_sosmed.nilai_konten_sosmed(s, klien_id=1)
+        assert res["status"] in ("dilewati", "sukses", "batas_biaya")
+    finally:
+        s.close()

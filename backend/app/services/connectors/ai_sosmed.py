@@ -20,7 +20,7 @@ PROMPT_VERSI = "sos1"
 
 def nilai_konten_sosmed(s: OrmSession, klien_id: int | None = None, maks_item: int = 40) -> dict[str, Any]:
     """Nilai konten sosmed terbaru memakai DeepSeek AI (hemat biaya lewat NlpCache & batas harian)."""
-    cfg = ai_provider.aktif(s)
+    cfg = ai_provider.konfigurasi(s)
     if not cfg.siap:
         return {"status": "dilewati", "pesan": "Penyedia AI belum dikonfigurasi."}
 

@@ -110,13 +110,19 @@ def parse_tanggal_wib(nilai: str | int | float | datetime | None) -> tuple[datet
     if not teks:
         return None, None
 
-    # 1. Coba format lokal WIB (tanpa penanda zona waktu) lebih dulu agar tidak tergeser +7 jam
-    if "Z" not in teks and "+" not in teks[10:] and "T" not in teks:
+    # 1. Coba format lokal WIB/WITA/WIT lebih dulu agar tidak tergeser +7 jam
+    bersih = re.sub(r"\s+(WIB|WITA|WIT)$", "", teks, flags=re.IGNORECASE).strip()
+    tz_lokal = WIB
+    if re.search(r"\bWITA$", teks, re.IGNORECASE):
+        tz_lokal = timezone(timedelta(hours=8))
+    elif re.search(r"\bWIT$", teks, re.IGNORECASE):
+        tz_lokal = timezone(timedelta(hours=9))
+    if "Z" not in bersih and "+" not in bersih[10:] and "T" not in bersih:
         for pola in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
             try:
-                lokal = datetime.strptime(teks[:19], pola).replace(tzinfo=WIB)
+                lokal = datetime.strptime(bersih, pola).replace(tzinfo=tz_lokal)
                 dt_utc = lokal.astimezone(timezone.utc).replace(tzinfo=None)
-                return dt_utc, lokal.date().isoformat()
+                return dt_utc, lokal.astimezone(WIB).date().isoformat()
             except ValueError:
                 continue
 
