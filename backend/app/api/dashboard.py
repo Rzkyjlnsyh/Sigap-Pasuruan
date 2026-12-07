@@ -57,19 +57,26 @@ def nav_badges(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(g
 
 @router.get("/lisensi")
 def lisensi(aktor: Aktor = Depends(aktor_saat_ini)):
-    """Periode lisensi langganan — dipakai badge topbar.
+    """Periode lisensi langganan per-tenant (multi-klien), fallback ke env bila kosong."""
+    from datetime import date
 
-    ponytail: satu periode global dari env (SIGAP_LISENSI_*), bukan kolom per-klien.
-    Pindah ke kolom `klien.lisensi_*` saat ada tenant kedua dengan masa berbeda.
-    """
     st = get_settings()
     kini = wib_now(now_utc()).date()
+    k = aktor.klien
+    try:
+        mulai = date.fromisoformat(k.lisensi_mulai) if k.lisensi_mulai else st.lisensi_mulai
+    except ValueError:
+        mulai = st.lisensi_mulai
+    try:
+        sampai = date.fromisoformat(k.lisensi_sampai) if k.lisensi_sampai else st.lisensi_sampai
+    except ValueError:
+        sampai = st.lisensi_sampai
     return {
-        "klien": st.lisensi_klien,
-        "mulai": st.lisensi_mulai.isoformat(),
-        "sampai": st.lisensi_sampai.isoformat(),
-        "hari_tersisa": (st.lisensi_sampai - kini).days,
-        "aktif": st.lisensi_mulai <= kini <= st.lisensi_sampai,
+        "klien": k.nama or st.lisensi_klien,
+        "mulai": mulai.isoformat(),
+        "sampai": sampai.isoformat(),
+        "hari_tersisa": (sampai - kini).days,
+        "aktif": bool(k.aktif) and (mulai <= kini <= sampai),
     }
 
 

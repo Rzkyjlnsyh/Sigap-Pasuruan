@@ -46,7 +46,7 @@ const MENU: { grup: string; item: ItemMenu[] }[] = [
   },
   {
     grup: 'Kelola',
-    item: [{ ke: '/kelola', label: 'Kata Kunci & Akun', ikon: KeyRound }],
+    item: [{ ke: '/kelola', label: 'Daftar Pantauan', ikon: KeyRound }],
   },
   {
     grup: 'Sistem',

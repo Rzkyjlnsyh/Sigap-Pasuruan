@@ -20,6 +20,12 @@ const Sumber = lazy(() => import('./pages/Sumber'))
 const KataKunciAkun = lazy(() => import('./pages/KataKunciAkun'))
 const Metodologi = lazy(() => import('./pages/Metodologi'))
 const Pengaturan = lazy(() => import('./pages/Pengaturan'))
+const ConsoleApp = lazy(() => import('./console/ConsoleApp'))
+
+function apakahHostKonsol(): boolean {
+  const host = window.location.hostname.toLowerCase()
+  return host.startsWith('agent.') || host.startsWith('console.') || window.location.pathname.startsWith('/konsol')
+}
 
 interface SesiCtx {
   saya: Saya | null
@@ -109,31 +115,37 @@ export default function App() {
     [saya, muat],
   )
 
+  const modeKonsol = apakahHostKonsol()
+
   return (
     <ErrorBoundary>
       <CtxSesi.Provider value={sesi}>
         <Suspense fallback={<MemuatHalaman />}>
-          <Routes>
-            <Route path="/masuk" element={<Login onTema={gelap} gantiTema={toggleTema} />} />
-            <Route element={<Pelindung />}>
-              <Route element={<Shell gelap={gelap} setGelap={toggleTema} />}>
-                <Route path="/" element={<RuangKendali />} />
-                <Route path="/berita" element={<Berita />} />
-                <Route path="/isu" element={<Isu />} />
-                <Route path="/peringatan" element={<Peringatan />} />
-                <Route path="/sosmed" element={<PantauanSosmed />} />
-                <Route path="/peta" element={<Pemetaan />} />
-                <Route path="/opd" element={<KinerjaOpd />} />
-                <Route path="/rating-sosmed" element={<RatingSosmed />} />
-                <Route path="/laporan" element={<Laporan />} />
-                <Route path="/sumber" element={<Sumber />} />
-                <Route path="/kelola" element={<KataKunciAkun />} />
-                <Route path="/metodologi" element={<Metodologi />} />
-                <Route path="/pengaturan" element={<Pengaturan />} />
+          {modeKonsol ? (
+            <ConsoleApp gelap={gelap} setGelap={toggleTema} />
+          ) : (
+            <Routes>
+              <Route path="/masuk" element={<Login onTema={gelap} gantiTema={toggleTema} />} />
+              <Route element={<Pelindung />}>
+                <Route element={<Shell gelap={gelap} setGelap={toggleTema} />}>
+                  <Route path="/" element={<RuangKendali />} />
+                  <Route path="/berita" element={<Berita />} />
+                  <Route path="/isu" element={<Isu />} />
+                  <Route path="/peringatan" element={<Peringatan />} />
+                  <Route path="/sosmed" element={<PantauanSosmed />} />
+                  <Route path="/peta" element={<Pemetaan />} />
+                  <Route path="/opd" element={<KinerjaOpd />} />
+                  <Route path="/rating-sosmed" element={<RatingSosmed />} />
+                  <Route path="/laporan" element={<Laporan />} />
+                  <Route path="/sumber" element={<Sumber />} />
+                  <Route path="/kelola" element={<KataKunciAkun />} />
+                  <Route path="/metodologi" element={<Metodologi />} />
+                  <Route path="/pengaturan" element={<Pengaturan />} />
+                </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
         </Suspense>
       </CtxSesi.Provider>
     </ErrorBoundary>

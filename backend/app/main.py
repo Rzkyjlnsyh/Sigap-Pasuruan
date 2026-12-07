@@ -81,9 +81,9 @@ def buat_app() -> FastAPI:
         log.exception("galat tak tertangani: %s %s", request.method, request.url.path)
         return JSONResponse({"galat": "Kesalahan server internal."}, status_code=500)
 
-    from app.api import admin, auth, dashboard, kelola, mesin, ops
+    from app.api import admin, auth, dashboard, kelola, mesin, ops, pemilik
 
-    for r in (auth.router, dashboard.router, kelola.router, ops.router, admin.router, mesin.router):
+    for r in (auth.router, dashboard.router, kelola.router, ops.router, admin.router, mesin.router, pemilik.router):
         app.include_router(r)
 
     @app.get("/api/v1/healthz", tags=["meta"])

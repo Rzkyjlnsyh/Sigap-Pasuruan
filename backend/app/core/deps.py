@@ -13,21 +13,21 @@ from app.core.security import origin_sah, sidik
 from app.db import now_utc
 from app.models import Klien, Pengguna, Sesi
 
-PERAN = ("admin", "analis", "operator", "pimpinan", "opd")
+PERAN = ("pemilik", "admin", "analis", "operator", "pimpinan", "opd")
 # Hak ubah per sumber daya (baca = semua peran ter-login) — port dari HAK_UBAH repo lama.
 HAK_UBAH: dict[str, tuple[str, ...]] = {
-    "kata-kunci": ("admin",),
-    "akun": ("admin",),
-    "opd": ("admin",),
-    "notifikasi": ("admin",),
-    "pengguna": ("admin",),
-    "isu": ("admin", "analis"),
-    "koreksi": ("admin", "analis"),
-    "kategori": ("admin",),
-    "sumber": ("admin",),
-    "pengaturan": ("admin",),
-    "job": ("admin",),
-    "peringatan": ("admin", "analis", "operator", "pimpinan", "opd"),
+    "kata-kunci": ("pemilik", "admin"),
+    "akun": ("pemilik", "admin"),
+    "opd": ("pemilik", "admin"),
+    "notifikasi": ("pemilik", "admin"),
+    "pengguna": ("pemilik", "admin"),
+    "isu": ("pemilik", "admin", "analis"),
+    "koreksi": ("pemilik", "admin", "analis"),
+    "kategori": ("pemilik", "admin"),
+    "sumber": ("pemilik", "admin"),
+    "pengaturan": ("pemilik", "admin"),
+    "job": ("pemilik", "admin"),
+    "peringatan": ("pemilik", "admin", "analis", "operator", "pimpinan", "opd"),
 }
 CSRF_HEADER = "x-sigap-csrf"
 
@@ -107,13 +107,49 @@ def aktor_saat_ini(request: Request, s: OrmSession = Depends(get_db_session)) ->
     return Aktor(pengguna=p, klien=klien)
 
 
+def host_konsol(request: Request) -> bool:
+    """True bila permintaan datang melalui domain Konsol Pemilik (SIGAP_CONSOLE_HOSTS)."""
+    from app.config import get_settings
+
+    st = get_settings()
+    if not st.console_hosts:
+        return True
+    host = (request.headers.get("host") or "").split(":")[0].lower()
+    return host in {h.lower() for h in st.console_hosts}
+
+
 def butuh_peran(*peran: str) -> Callable[[Aktor], Aktor]:
     def _cek(aktor: Aktor = Depends(aktor_saat_ini)) -> Aktor:
+        if aktor.peran == "pemilik":
+            return aktor
         if aktor.peran not in peran:
             raise HTTPException(403, f"Peran Anda ({aktor.peran}) tidak boleh melakukan aksi ini.")
         return aktor
 
     return _cek
+
+
+def butuh_pemilik(request: Request, aktor: Aktor = Depends(aktor_saat_ini)) -> Aktor:
+    """Khusus pemilik mesin (dan wajib lewat host konsol bila SIGAP_CONSOLE_HOSTS disetel)."""
+    if aktor.peran != "pemilik":
+        raise HTTPException(403, "Khusus pengelola mesin (pemilik).")
+    if not host_konsol(request):
+        raise HTTPException(403, "Endpoint konsol hanya dapat diakses melalui domain konsol pengelola.")
+    return aktor
+
+
+def butuh_mesin(request: Request, aktor: Aktor = Depends(aktor_saat_ini)) -> Aktor:
+    """Pengaturan mesin (AI, job, parameter, kategori): di produksi terpisah khusus pemilik via konsol."""
+    from app.config import get_settings
+
+    st = get_settings()
+    if st.console_hosts:
+        if aktor.peran != "pemilik" or not host_konsol(request):
+            raise HTTPException(403, "Pengaturan mesin hanya tersedia di Konsol Pengelola.")
+        return aktor
+    if aktor.peran not in ("pemilik", "admin"):
+        raise HTTPException(403, f"Peran Anda ({aktor.peran}) tidak boleh mengakses pengaturan mesin.")
+    return aktor
 
 
 def buat_sesi(s: OrmSession, pengguna_id: int, ip: str, ua: str, jam: int) -> str:

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session as OrmSession
 
 from app.core.audit import audit_aman, catat_audit
-from app.core.deps import Aktor, aktor_saat_ini, butuh_peran, get_db_session, ip_klien
+from app.core.deps import Aktor, aktor_saat_ini, butuh_mesin, butuh_peran, get_db_session, ip_klien
 from app.core.security import url_aman
 from app.db import iso_wib, now_utc
 from app.models import AiUsage, AuditLog, Kategori, Mention, Pengaturan, Sumber, SyncRun
@@ -60,7 +60,7 @@ class JobIn(BaseModel):
 
 
 @router.post("/job")
-def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
                  s: OrmSession = Depends(get_db_session)):
     ip = ip_klien(request)
 
@@ -116,7 +116,7 @@ def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_pe
 
 
 @router.get("/job")
-def status_job(aktor: Aktor = Depends(butuh_peran("admin"))):
+def status_job(aktor: Aktor = Depends(butuh_mesin)):
     return _JOB
 
 
@@ -142,7 +142,7 @@ class KategoriIn(BaseModel):
 
 
 @router.post("/kategori")
-def simpan_kategori(badan: KategoriIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def simpan_kategori(badan: KategoriIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
                     s: OrmSession = Depends(get_db_session)):
     import re as _re
 
@@ -167,7 +167,7 @@ def simpan_kategori(badan: KategoriIn, request: Request, aktor: Aktor = Depends(
 
 
 @router.delete("/kategori/{kid}")
-def hapus_kategori(kid: int, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def hapus_kategori(kid: int, request: Request, aktor: Aktor = Depends(butuh_mesin),
                    s: OrmSession = Depends(get_db_session)):
     k = s.get(Kategori, kid)
     if not k:
@@ -181,13 +181,25 @@ def hapus_kategori(kid: int, request: Request, aktor: Aktor = Depends(butuh_pera
 # ================================================================ sumber
 @router.get("/sumber")
 def daftar_sumber(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(get_db_session)):
+    q = s.query(Sumber)
+    if aktor.peran != "pemilik":
+        q = q.filter((Sumber.klien_id.is_(None)) | (Sumber.klien_id == aktor.klien.id))
+    baris = q.order_by(Sumber.jenis.desc(), Sumber.nama).all()
+    terpakai = sum(1 for r in baris if r.klien_id == aktor.klien.id)
     return {
+        "kuota": aktor.klien.kuota_sumber,
+        "terpakai": terpakai,
         "items": [
-            {"id": r.id, "jenis": r.jenis, "nama": r.nama, "url": r.url, "aktif": bool(r.aktif),
-             "interval_jam": r.interval_jam, "terakhir_sync": iso_wib(r.terakhir_sync),
-             "jumlah_terakhir": r.jumlah_terakhir, "catatan": r.catatan}
-            for r in s.query(Sumber).order_by(Sumber.jenis.desc(), Sumber.nama).all()
-        ]
+            {
+                "id": r.id, "klien_id": r.klien_id, "jenis": r.jenis, "nama": r.nama, "url": r.url,
+                "aktif": bool(r.aktif), "dikecualikan": bool(r.dikecualikan),
+                "catatan_moderasi": r.catatan_moderasi or "",
+                "interval_jam": r.interval_jam, "terakhir_sync": iso_wib(r.terakhir_sync),
+                "jumlah_terakhir": r.jumlah_terakhir, "catatan": r.catatan,
+                "milik_klien": r.klien_id == aktor.klien.id,
+            }
+            for r in baris
+        ],
     }
 
 
@@ -209,15 +221,25 @@ def simpan_sumber(badan: SumberIn, request: Request, aktor: Aktor = Depends(butu
         r = s.get(Sumber, badan.id)
         if not r:
             raise HTTPException(404, "Sumber tidak ditemukan.")
+        if aktor.peran != "pemilik" and r.klien_id != aktor.klien.id:
+            raise HTTPException(403, "Sumber global hanya dapat diubah dari Konsol Pengelola.")
         lama = r.url
         r.jenis, r.nama = badan.jenis, badan.nama
         r.url, r.interval_jam, r.aktif = badan.url, badan.interval_jam, badan.aktif
         audit_aman(s, aktor.username, "ubah_sumber", badan.nama, lama, badan.url, ip_klien(request))
     else:
+        if aktor.peran != "pemilik":
+            n = s.query(Sumber).filter(Sumber.klien_id == aktor.klien.id).count()
+            if n >= aktor.klien.kuota_sumber:
+                raise HTTPException(409, f"Kuota sumber berita habis ({aktor.klien.kuota_sumber}).")
         if s.query(Sumber).filter(Sumber.nama == badan.nama).first():
             raise HTTPException(409, f'Sumber "{badan.nama}" sudah ada.')
-        s.add(Sumber(jenis=badan.jenis, nama=badan.nama, url=badan.url, aktif=badan.aktif,
-                     interval_jam=badan.interval_jam, catatan="ditambah dari panel"))
+        s.add(Sumber(
+            klien_id=None if aktor.peran == "pemilik" else aktor.klien.id,
+            jenis=badan.jenis, nama=badan.nama, url=badan.url, aktif=badan.aktif,
+            interval_jam=badan.interval_jam,
+            catatan="ditambah dari konsol" if aktor.peran == "pemilik" else f"ditambah {aktor.klien.kode}",
+        ))
         audit_aman(s, aktor.username, "tambah_sumber", badan.nama, None, badan.url, ip_klien(request))
     return daftar_sumber(aktor=aktor, s=s)
 
@@ -228,6 +250,8 @@ def hapus_sumber(sid: int, request: Request, aktor: Aktor = Depends(butuh_peran(
     r = s.get(Sumber, sid)
     if not r:
         raise HTTPException(404, "Sumber tidak ditemukan.")
+    if aktor.peran != "pemilik" and r.klien_id != aktor.klien.id:
+        raise HTTPException(403, "Sumber global hanya dapat dihapus dari Konsol Pengelola.")
     nama = r.nama
     s.delete(r)
     audit_aman(s, aktor.username, "hapus_sumber", nama, None, None, ip_klien(request))
@@ -258,6 +282,40 @@ def daftar_situs_opd(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Dep
     """Status pantau semua website resmi OPD (tabel opd_situs + situs_pantau)."""
     from app.services import situs_opd
 
+    return situs_opd.daftar(s, aktor.klien.id)
+
+
+class SitusBaruIn(BaseModel):
+    opd_id: int
+    nama: str = Field(min_length=2, max_length=120)
+    url: str = Field(min_length=8, max_length=300)
+    jenis: str = Field(default="utama", max_length=20)
+
+
+@router.post("/situs-opd")
+def tambah_situs_opd(badan: SitusBaruIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+                     s: OrmSession = Depends(get_db_session)):
+    """Tambah website resmi OPD milik tenant (kuota anti-spam + validasi SSRF)."""
+    from app.models import Opd, OpdSitus, SitusPantau
+    from app.services import situs_opd
+
+    url = badan.url.strip()
+    if not url_aman(url):
+        raise HTTPException(400, "Alamat website harus diawali http(s).")
+    opd = s.query(Opd).filter_by(id=badan.opd_id, klien_id=aktor.klien.id, aktif=True).first()
+    if opd is None:
+        raise HTTPException(404, "OPD tidak ditemukan pada tenant Anda.")
+    n = s.query(OpdSitus).join(Opd, Opd.id == OpdSitus.opd_id).filter(Opd.klien_id == aktor.klien.id).count()
+    if n >= aktor.klien.kuota_situs_opd:
+        raise HTTPException(409, f"Kuota website OPD habis ({aktor.klien.kuota_situs_opd}).")
+    if s.query(OpdSitus).filter_by(opd_id=opd.id, url=url).first():
+        raise HTTPException(409, "Website tersebut sudah terdaftar untuk OPD ini.")
+    baru = OpdSitus(opd_id=opd.id, nama=badan.nama.strip(), url=url, jenis=badan.jenis.strip() or "utama", aktif=True)
+    s.add(baru)
+    s.flush()
+    s.add(SitusPantau(opd_situs_id=baru.id, status="belum_dicek"))
+    audit_aman(s, aktor.username, "tambah_situs_opd", opd.nama, None, url, ip_klien(request))
+    s.commit()
     return situs_opd.daftar(s, aktor.klien.id)
 
 
@@ -314,7 +372,7 @@ def uji_situs_opd(situs_id: int, request: Request, aktor: Aktor = Depends(butuh_
 
 # ================================================================ penyedia AI
 @router.get("/ai")
-def konfigurasi_ai(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(get_db_session)):
+def konfigurasi_ai(aktor: Aktor = Depends(butuh_mesin), s: OrmSession = Depends(get_db_session)):
     """Ringkasan penyedia AI aktif (kunci disamarkan)."""
     from app.services import ai_provider
 
@@ -328,7 +386,7 @@ class AIIn(BaseModel):
 
 
 @router.post("/ai")
-def simpan_ai(badan: AIIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def simpan_ai(badan: AIIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
               s: OrmSession = Depends(get_db_session)):
     from app.core.security import url_aman
     from app.services import ai_provider
@@ -342,7 +400,7 @@ def simpan_ai(badan: AIIn, request: Request, aktor: Aktor = Depends(butuh_peran(
 
 
 @router.delete("/ai/kunci")
-def hapus_kunci_ai(request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def hapus_kunci_ai(request: Request, aktor: Aktor = Depends(butuh_mesin),
                    s: OrmSession = Depends(get_db_session)):
     from app.services import ai_provider
 
@@ -358,7 +416,7 @@ class AIUjiIn(BaseModel):
 
 
 @router.post("/ai/uji")
-def uji_ai(badan: AIUjiIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def uji_ai(badan: AIUjiIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
            s: OrmSession = Depends(get_db_session)):
     """Uji koneksi ke penyedia AI memakai nilai yang dikirim (belum tentu tersimpan)."""
     from app.services import ai_provider
@@ -387,7 +445,7 @@ class SetIn(BaseModel):
 
 
 @router.post("/pengaturan")
-def simpan(nilai_in: SetIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def simpan(nilai_in: SetIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
            s: OrmSession = Depends(get_db_session)):
     try:
         set_pengaturan(s, nilai_in.kunci, nilai_in.nilai, aktor.username, ip_klien(request))
@@ -412,7 +470,7 @@ class TambahSetIn(BaseModel):
 
 
 @router.post("/pengaturan/baru")
-def tambah(badan: TambahSetIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
+def tambah(badan: TambahSetIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
            s: OrmSession = Depends(get_db_session)):
     try:
         tambah_pengaturan(s, badan.kunci, badan.nilai, badan.jenis, badan.kategori, badan.catatan)
@@ -440,7 +498,7 @@ def audit(batas: int = 200, aktor: Aktor = Depends(aktor_saat_ini), s: OrmSessio
 
 
 @router.get("/kesehatan")
-def kesehatan(aktor: Aktor = Depends(butuh_peran("admin")), s: OrmSession = Depends(get_db_session)):
+def kesehatan(aktor: Aktor = Depends(butuh_mesin), s: OrmSession = Depends(get_db_session)):
     from app.services.llm import biaya_hari_ini
 
     ai = s.execute(

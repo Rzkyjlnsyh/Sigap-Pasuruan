@@ -17,28 +17,37 @@ type IdTab = (typeof TAB)[number]['id']
 
 export default function Pengaturan() {
   const { saya, bolehUbah } = useSesi()
+  const adalahPemilik = saya?.peran === 'pemilik'
   const admin = bolehUbah('pengaturan')
+  const tabTersedia = adalahPemilik
+    ? TAB
+    : TAB.filter((t) => t.id !== 'ai' && t.id !== 'katalog')
+
   const [tab, setTab] = useState<IdTab>(() => {
     const h = window.location.hash.replace('#', '')
-    return (TAB.some((t) => t.id === h) ? h : 'ai') as IdTab
+    return (tabTersedia.some((t) => t.id === h) ? h : tabTersedia[0].id) as IdTab
   })
 
   useEffect(() => {
+    if (!tabTersedia.some((t) => t.id === tab)) {
+      setTab(tabTersedia[0].id)
+      return
+    }
     window.location.hash = tab
-  }, [tab])
+  }, [tab, tabTersedia])
 
-  const aktif = TAB.find((t) => t.id === tab)!
+  const aktif = tabTersedia.find((t) => t.id === tab) ?? tabTersedia[0]
 
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between flex-wrap gap-2">
-        <h1 className="text-lg font-bold">Pengaturan & Audit</h1>
-        <span className="text-xs text-stone-500">5 bagian · pilih tab, tidak perlu menggulir panjang</span>
+        <h1 className="text-lg font-bold">Pengaturan &amp; Audit</h1>
+        <span className="text-xs teks-redup">{tabTersedia.length} bagian · pilih tab sesuai kebutuhan</span>
       </div>
 
-      <div className="kartu !p-2 sticky top-16 z-10">
+      <div className="kartu !p-2">
         <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 overflow-x-auto">
-          {TAB.map((t) => (
+          {tabTersedia.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
               className={`btn btn-sm whitespace-nowrap ${tab === t.id ? 'btn-pri' : ''}`}>
               {t.label}
@@ -47,9 +56,9 @@ export default function Pengaturan() {
         </div>
       </div>
 
-      <p className="text-xs text-stone-500 -mt-2">{aktif.ket}</p>
+      <p className="text-xs teks-redup -mt-2">{aktif.ket}</p>
 
-      {tab === 'ai' && <PenyediaAI admin={admin} />}
+      {tab === 'ai' && adalahPemilik && <PenyediaAI admin={admin} />}
       {tab === 'notif' && <KanalNotifikasi admin={admin} />}
       {tab === 'akun' && (
         <>
@@ -58,7 +67,7 @@ export default function Pengaturan() {
           {admin && <KelolaPengguna saya={saya} />}
         </>
       )}
-      {tab === 'katalog' && (
+      {tab === 'katalog' && adalahPemilik && (
         <>
           {admin && <KategoriAdmin />}
           <PengaturanTabel admin={admin} />

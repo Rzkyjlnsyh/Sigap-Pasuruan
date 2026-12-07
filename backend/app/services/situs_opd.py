@@ -235,7 +235,7 @@ def _panen(s: OrmSession, paksa: bool, amb: dict[str, Any] | None) -> tuple[list
         s.query(OpdSitus, SitusPantau, Opd)
         .join(SitusPantau, SitusPantau.opd_situs_id == OpdSitus.id)
         .join(Opd, Opd.id == OpdSitus.opd_id)
-        .filter(OpdSitus.aktif.is_(True), Opd.aktif.is_(True))
+        .filter(OpdSitus.aktif.is_(True), OpdSitus.dikecualikan.is_(False), Opd.aktif.is_(True))
         .order_by(SitusPantau.terakhir_cek.is_(None).desc(), SitusPantau.terakhir_cek, Opd.nama)
         .limit(maks)
         .all()
@@ -299,8 +299,9 @@ def daftar(s: OrmSession, klien_id: int) -> dict[str, Any]:
             s.query(Artikel.id).filter(Artikel.feed == PREFIX_FEED + opd.nama).count()
         )
         baris.append({
-            "opd": opd.nama, "jenis": opd.jenis, "situs_id": situs.id,
+            "opd": opd.nama, "jenis": opd.jenis, "situs_id": situs.id, "opd_id": opd.id,
             "nama": situs.nama, "url": situs.url, "aktif": situs.aktif,
+            "dikecualikan": bool(situs.dikecualikan), "catatan_moderasi": situs.catatan_moderasi or "",
             "status": pantau.status, "http": pantau.http, "tls_sah": pantau.tls_sah,
             "terakhir_cek": pantau.terakhir_cek.isoformat() if pantau.terakhir_cek else None,
             "terbit_terakhir": pantau.terbit_terakhir,

@@ -32,7 +32,11 @@ def _daftar_kata(s: OrmSession, aktor: Aktor) -> dict:
     from app.services.classifier import cocok_kata_kunci, norm
 
     items = [
-        {"id": r.id, "kata": r.kata, "aktif": bool(r.aktif), "dibuat_oleh": r.dibuat_oleh, "dibuat": iso_wib(r.dibuat)}
+        {
+            "id": r.id, "kata": r.kata, "aktif": bool(r.aktif),
+            "dikecualikan": bool(r.dikecualikan), "catatan_moderasi": r.catatan_moderasi or "",
+            "dibuat_oleh": r.dibuat_oleh, "dibuat": iso_wib(r.dibuat),
+        }
         for r in s.query(KataKunci).filter(KataKunci.klien_id == aktor.klien.id).order_by(KataKunci.id).all()
     ]
     teks = [

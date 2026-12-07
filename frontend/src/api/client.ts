@@ -126,6 +126,12 @@ export const api = {
       body: badan === undefined ? undefined : JSON.stringify(badan),
       signal,
     }),
+  patch: <T>(jalan: string, badan?: unknown, signal?: AbortSignal) =>
+    minta<T>(jalan, {
+      method: 'PATCH',
+      body: badan === undefined ? undefined : JSON.stringify(badan),
+      signal,
+    }),
   delete: <T>(jalan: string, signal?: AbortSignal) =>
     minta<T>(jalan, { method: 'DELETE', signal }),
   unduh: async (jalan: string, namaBerkas: string) => {

@@ -47,8 +47,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = True                  # hanya kirim via HTTPS (dimatikan saat dev lokal)
     cors_origins: list[str] = []                # kosong = same-origin saja (produksi)
     hosts: Annotated[list[str], NoDecode] = []  # SIGAP_HOSTS: daftar Host diterima; kosong = semua
+    console_hosts: Annotated[list[str], NoDecode] = []  # SIGAP_CONSOLE_HOSTS: host khusus konsol pemilik (mis. agent.wonten.tech)
 
-    @field_validator("cors_origins", "hosts", mode="before")
+    @field_validator("cors_origins", "hosts", "console_hosts", mode="before")
     @classmethod
     def _daftar_csv(cls, v):
         """Terima CSV (`a,b`) maupun JSON (`["a","b"]`) dari env."""

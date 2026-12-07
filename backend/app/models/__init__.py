@@ -44,8 +44,14 @@ class Klien(Base):
     nama: Mapped[str] = mapped_column(String(160))
     api_kunci_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    domain: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    lisensi_mulai: Mapped[str] = mapped_column(String(10), default="2026-02-01", nullable=False)
+    lisensi_sampai: Mapped[str] = mapped_column(String(10), default="2027-02-28", nullable=False)
     kuota_kata_kunci: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
     kuota_akun: Mapped[int] = mapped_column(Integer, default=80, nullable=False)
+    kuota_sumber: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
+    kuota_situs_opd: Mapped[int] = mapped_column(Integer, default=120, nullable=False)
+    batas_biaya_ai_harian: Mapped[float] = mapped_column(Float, default=50000.0, nullable=False)
     # kanal notifikasi per klien (kredensial kanal tetap di .env)
     notif_email: Mapped[str] = mapped_column(String(400), default="")
     notif_telegram: Mapped[str] = mapped_column(String(200), default="")
@@ -100,6 +106,8 @@ class KataKunci(Base):
     klien_id: Mapped[int] = mapped_column(ForeignKey("klien.id", ondelete="CASCADE"), nullable=False, index=True)
     kata: Mapped[str] = mapped_column(String(60), nullable=False)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dikecualikan: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    catatan_moderasi: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     dibuat_oleh: Mapped[str] = mapped_column(String(64), default="sistem")
     dibuat: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
@@ -110,10 +118,13 @@ class Sumber(Base):
 
     __tablename__ = "sumber"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    klien_id: Mapped[int | None] = mapped_column(ForeignKey("klien.id", ondelete="SET NULL"), index=True)
     jenis: Mapped[str] = mapped_column(String(8), nullable=False)  # rss | html
     nama: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     url: Mapped[str] = mapped_column(String(500), nullable=False)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dikecualikan: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    catatan_moderasi: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     interval_jam: Mapped[int] = mapped_column(Integer, default=12, nullable=False)
     terakhir_sync: Mapped[datetime | None] = mapped_column(DateTime)
     jumlah_terakhir: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -305,6 +316,8 @@ class OpdSitus(Base):
     url: Mapped[str] = mapped_column(String(300), nullable=False)
     jenis: Mapped[str] = mapped_column(String(20), default="utama")
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dikecualikan: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    catatan_moderasi: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     catatan: Mapped[str] = mapped_column(String(200), default="")
     dibuat: Mapped[datetime] = mapped_column(DateTime, default=_now)
 

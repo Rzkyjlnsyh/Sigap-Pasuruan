@@ -58,7 +58,7 @@ def panen(s: OrmSession, semua_sumber: bool = False, amb: dict | None = None) ->
     catatan: list[str] = []
     for sumber in (
         s.query(Sumber)
-        .filter(Sumber.aktif.is_(True))
+        .filter(Sumber.aktif.is_(True), Sumber.dikecualikan.is_(False))
         .order_by(Sumber.jenis.desc(), Sumber.nama)
         .all()
     ):

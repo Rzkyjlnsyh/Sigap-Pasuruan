@@ -18,6 +18,7 @@ from app.core.deps import (
     butuh_peran,
     get_db_session,
     hapus_sesi,
+    host_konsol,
     ip_klien,
     kuki_sesi_header,
 )
@@ -86,6 +87,11 @@ def masuk(badan: MasukIn, request: Request, response: Response, s: OrmSession = 
         catat_audit(s, (nama or "-")[:60], "masuk_gagal", "pengguna", None, None, ip)
         s.commit()
         raise HTTPException(401, "Nama pengguna atau kata sandi salah.")
+    # Pemisahan domain konsol: hanya peran 'pemilik' yang boleh masuk lewat domain konsol (agent.wonten.tech)
+    if st.console_hosts and host_konsol(request) and p.peran != "pemilik":
+        catat_audit(s, nama, "masuk_ditolak", "bukan pemilik konsol", None, None, ip)
+        s.commit()
+        raise HTTPException(403, "Akun klien tidak dapat masuk ke Konsol Pengelola.")
     # ---- MFA: bila aktif, kode TOTP (atau kode pemulihan) wajib
     if p.totp_rahasia:
         kode = (badan.kode_totp or "").strip()
@@ -225,22 +231,26 @@ def ganti_sandi(badan: GantiSandiIn, request: Request, aktor: Aktor = Depends(ak
 
 
 # ------------------------------------------------------------ pengelolaan pengguna (admin)
-def _daftar_pengguna(s: OrmSession) -> list[dict]:
+def _daftar_pengguna(s: OrmSession, aktor: Aktor) -> list[dict]:
     now = now_utc().isoformat()
+    q = s.query(Pengguna)
+    if aktor.peran != "pemilik":
+        q = q.filter(Pengguna.klien_id == aktor.klien.id, Pengguna.peran != "pemilik")
     return [
         {
-            "id": p.id, "nama_pengguna": p.nama_pengguna, "nama_tampil": p.nama_tampil,
+            "id": p.id, "klien_id": p.klien_id, "nama_pengguna": p.nama_pengguna, "nama_tampil": p.nama_tampil,
             "peran": p.peran, "aktif": bool(p.aktif), "dibuat": iso_wib(p.dibuat),
             "terakhir_masuk": iso_wib(p.terakhir_masuk),
             "terkunci_sampai": iso_wib(p.kunci_sampai) if p.kunci_sampai and p.kunci_sampai.isoformat() > now else None,
         }
-        for p in s.query(Pengguna).order_by(Pengguna.aktif.desc(), Pengguna.peran, Pengguna.nama_pengguna).all()
+        for p in q.order_by(Pengguna.aktif.desc(), Pengguna.peran, Pengguna.nama_pengguna).all()
     ]
 
 
 @router.get("/pengguna")
 def daftar(aktor: Aktor = Depends(butuh_peran("admin")), s: OrmSession = Depends(get_db_session)):
-    return {"pengguna": _daftar_pengguna(s), "peran": list(PERAN), "saya": aktor.pengguna.id}
+    peran_boleh = [r for r in PERAN if aktor.peran == "pemilik" or r != "pemilik"]
+    return {"pengguna": _daftar_pengguna(s, aktor), "peran": peran_boleh, "saya": aktor.pengguna.id}
 
 
 @router.post("/pengguna")
@@ -249,12 +259,13 @@ def kelola(badan: PenggunaIn, request: Request, aktor: Aktor = Depends(butuh_per
     import re
 
     ip = ip_klien(request)
+    peran_boleh = {r for r in PERAN if aktor.peran == "pemilik" or r != "pemilik"}
     if badan.aksi == "tambah":
         nama = (badan.nama_pengguna or "").strip().lower()
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,31}", nama):
             raise HTTPException(400, "Nama pengguna 3-32 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.")
-        if badan.peran not in PERAN:
-            raise HTTPException(400, "Peran tidak dikenal.")
+        if badan.peran not in peran_boleh:
+            raise HTTPException(400, "Peran tidak dikenal atau tidak diizinkan.")
         galat = sandi_layak(badan.sandi or "")
         if galat:
             raise HTTPException(400, "Kata sandi awal: " + galat + ".")
@@ -264,12 +275,12 @@ def kelola(badan: PenggunaIn, request: Request, aktor: Aktor = Depends(butuh_per
                        nama_tampil=(badan.nama_tampil or nama)[:60], peran=badan.peran,
                        sandi_hash=hash_sandi(badan.sandi), aktif=True, dibuat=now_utc()))
         audit_aman(s, aktor.username, "tambah_pengguna", nama, None, badan.peran, ip)
-        return {"pengguna": _daftar_pengguna(s), "pesan": f"Pengguna {nama} ditambahkan."}
+        return {"pengguna": _daftar_pengguna(s, aktor), "pesan": f"Pengguna {nama} ditambahkan."}
 
     if badan.id is None:
         raise HTTPException(400, "id pengguna tidak sah")
     t = s.get(Pengguna, badan.id)
-    if not t:
+    if not t or (aktor.peran != "pemilik" and (t.klien_id != aktor.klien.id or t.peran == "pemilik")):
         raise HTTPException(404, "Pengguna tidak ditemukan.")
     diri = t.id == aktor.pengguna.id
 
@@ -277,12 +288,15 @@ def kelola(badan: PenggunaIn, request: Request, aktor: Aktor = Depends(butuh_per
         peran = badan.peran or t.peran
         tampil = badan.nama_tampil if badan.nama_tampil is not None else (t.nama_tampil or "")
         aktif = badan.aktif if badan.aktif is not None else bool(t.aktif)
-        if peran not in PERAN:
-            raise HTTPException(400, "Peran tidak dikenal.")
+        if peran not in peran_boleh:
+            raise HTTPException(400, "Peran tidak dikenal atau tidak diizinkan.")
         if diri and (peran != t.peran or not aktif):
             raise HTTPException(400, "Anda tidak bisa mengubah peran atau menonaktifkan akun Anda sendiri.")
         if t.peran == "admin" and t.aktif and (peran != "admin" or not aktif):
-            lain = s.query(Pengguna).filter(Pengguna.peran == "admin", Pengguna.aktif.is_(True), Pengguna.id != t.id).count()
+            lain = s.query(Pengguna).filter(
+                Pengguna.klien_id == t.klien_id, Pengguna.peran == "admin",
+                Pengguna.aktif.is_(True), Pengguna.id != t.id,
+            ).count()
             if not lain:
                 raise HTTPException(400, "Harus ada minimal satu admin aktif.")
         lama = f"{t.peran}/{'aktif' if t.aktif else 'nonaktif'}"
@@ -291,7 +305,7 @@ def kelola(badan: PenggunaIn, request: Request, aktor: Aktor = Depends(butuh_per
             s.query(Sesi).filter(Sesi.pengguna_id == t.id).delete()
         audit_aman(s, aktor.username, "ubah_pengguna", t.nama_pengguna, lama,
                    f"{peran}/{'aktif' if aktif else 'nonaktif'}", ip)
-        return {"pengguna": _daftar_pengguna(s), "pesan": f"Pengguna {t.nama_pengguna} diperbarui."}
+        return {"pengguna": _daftar_pengguna(s, aktor), "pesan": f"Pengguna {t.nama_pengguna} diperbarui."}
 
     if badan.aksi == "sandi":
         galat = sandi_layak(badan.sandi or "")
@@ -302,6 +316,6 @@ def kelola(badan: PenggunaIn, request: Request, aktor: Aktor = Depends(butuh_per
         if not diri:
             s.query(Sesi).filter(Sesi.pengguna_id == t.id).delete()
         audit_aman(s, aktor.username, "atur_ulang_sandi", t.nama_pengguna, None, None, ip)
-        return {"pengguna": _daftar_pengguna(s), "pesan": f"Sandi {t.nama_pengguna} diatur ulang; sesinya diakhiri."}
+        return {"pengguna": _daftar_pengguna(s, aktor), "pesan": f"Sandi {t.nama_pengguna} diatur ulang; sesinya diakhiri."}
 
     raise HTTPException(400, "aksi tidak dikenal")

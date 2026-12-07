@@ -1,159 +1,507 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Building2, Globe, KeyRound, Plus, Rss, ShieldAlert, Trash2, X } from 'lucide-react'
 import { api, fmtWaktu } from '../api/client'
-import type { DaftarAkun, DaftarKata, RatingOpd } from '../api/types'
+import type { RatingOpd } from '../api/types'
 import { useSesi } from '../App'
+
+interface ItemKata {
+  id: number
+  kata: string
+  aktif: boolean
+  dikecualikan?: boolean
+  catatan_moderasi?: string
+  dibuat_oleh: string
+  dibuat: string
+  jumlah_artikel: number
+}
+interface DaftarKataRes {
+  kuota: number
+  terpakai: number
+  jadwal?: string
+  items: ItemKata[]
+}
+interface ItemSitus {
+  opd: string
+  opd_id?: number
+  jenis: string
+  situs_id: number
+  nama: string
+  url: string
+  aktif: boolean
+  dikecualikan?: boolean
+  catatan_moderasi?: string
+  status: string
+  berita_masuk: number
+  terakhir_cek: string | null
+  pesan: string
+}
+interface DaftarSitusRes {
+  situs: ItemSitus[]
+  jumlah_situs: number
+  aktif: number
+  bermasalah: number
+  belum_dicek: number
+  berita_masuk: number
+}
+interface ItemSumber {
+  id: number
+  jenis: string
+  nama: string
+  url: string
+  aktif: boolean
+  dikecualikan?: boolean
+  catatan_moderasi?: string
+  interval_jam: number
+  terakhir_sync: string | null
+  jumlah_terakhir: number
+  milik_klien?: boolean
+}
+interface DaftarSumberRes {
+  kuota?: number
+  terpakai?: number
+  items: ItemSumber[]
+}
+
+const TAB = [
+  { id: 'kata', label: 'Kata Kunci', ikon: KeyRound, ket: 'Pencarian luas berdasarkan kata kunci — menjaring media berita & isu warga tanpa perlu mendaftarkan akun media sosial.' },
+  { id: 'opd', label: 'OPD & Situs Web OPD', ikon: Building2, ket: 'Daftar dinas/OPD beserta alamat website resmi yang dipantau secara berkala.' },
+  { id: 'sumber', label: 'Sumber Berita', ikon: Rss, ket: 'Kanal RSS dan portal berita lokal yang ditarik oleh mesin pantauan.' },
+] as const
+type IdTab = (typeof TAB)[number]['id']
 
 export default function KataKunciAkun() {
   const { bolehUbah } = useSesi()
   const admin = bolehUbah('kata-kunci')
-  const [kata, setKata] = useState<DaftarKata | null>(null)
-  const [akun, setAkun] = useState<DaftarAkun | null>(null)
-  const [opdList, setOpdList] = useState<{ opd_id: number; nama: string }[]>([])
-  const [pesanKata, setPesanKata] = useState<{ ok: boolean; teks: string } | null>(null)
-  const [pesanAkun, setPesanAkun] = useState<{ ok: boolean; teks: string } | null>(null)
-  const [pesanOpd, setPesanOpd] = useState<{ ok: boolean; teks: string } | null>(null)
+  const [tab, setTab] = useState<IdTab>('kata')
 
-  const muat = useCallback(() => {
-    api.get<DaftarKata>('/api/v1/kata-kunci').then(setKata).catch(() => {})
-    api.get<DaftarAkun>('/api/v1/akun').then(setAkun).catch(() => {})
-    api.get<RatingOpd>('/api/v1/opd').then((r) => setOpdList(r.opd.map((o) => ({ opd_id: o.opd_id, nama: o.nama })))).catch(() => {})
+  const [kata, setKata] = useState<DaftarKataRes | null>(null)
+  const [opdList, setOpdList] = useState<{ opd_id: number; nama: string; jenis: string; situs?: string }[]>([])
+  const [situsRes, setSitusRes] = useState<DaftarSitusRes | null>(null)
+  const [sumberRes, setSumberRes] = useState<DaftarSumberRes | null>(null)
+  const [cariSitus, setCariSitus] = useState('')
+  const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null)
+
+  const muat = useCallback((signal?: AbortSignal) => {
+    api.get<DaftarKataRes>('/api/v1/kata-kunci', { signal }).then(setKata).catch(() => {})
+    api.get<RatingOpd>('/api/v1/opd', { signal }).then((r) => setOpdList(r.opd)).catch(() => {})
+    api.get<DaftarSitusRes>('/api/v1/admin/situs-opd', { signal }).then(setSitusRes).catch(() => {})
+    api.get<DaftarSumberRes>('/api/v1/admin/sumber', { signal }).then(setSumberRes).catch(() => {})
   }, [])
-  useEffect(() => { muat() }, [muat])
+
+  useEffect(() => {
+    const ac = new AbortController()
+    muat(ac.signal)
+    return () => ac.abort()
+  }, [muat])
 
   async function tambahKata(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const f = new FormData(e.currentTarget)
+    setPesan(null)
+    const form = e.currentTarget
+    const f = new FormData(form)
     try {
       await api.post('/api/v1/kata-kunci', { kata: String(f.get('kata') || '') })
-      setPesanKata({ ok: true, teks: 'Kata kunci ditambahkan — umpan Google News dibuat & arsip lama yang cocok langsung masuk.' })
+      form.reset()
+      setPesan({ ok: true, teks: 'Kata kunci ditambahkan dan langsung masuk antrean pantauan luas.' })
       muat()
-    } catch (err) { setPesanKata({ ok: false, teks: (err as Error).message }) }
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
   }
+
   async function hapusKata(id: number) {
-    try { await api.delete(`/api/v1/kata-kunci/${id}`); muat() } catch (err) { setPesanKata({ ok: false, teks: (err as Error).message }) }
-  }
-  async function tambahAkun(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    const opdId = String(f.get('opd_id') || '')
+    setPesan(null)
     try {
-      await api.post('/api/v1/akun', {
-        alamat: String(f.get('alamat') || ''), platform: String(f.get('platform') || '') || undefined,
-        opd_id: opdId ? Number(opdId) : undefined,
-      })
-      setPesanAkun({ ok: true, teks: 'Akun ditambahkan; data ditarik pada jadwal sosmed berikutnya.' })
+      await api.delete(`/api/v1/kata-kunci/${id}`)
       muat()
-    } catch (err) { setPesanAkun({ ok: false, teks: (err as Error).message }) }
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
   }
-  async function hapusAkun(id: number) {
-    try { await api.delete(`/api/v1/akun/${id}`); muat() } catch (err) { setPesanAkun({ ok: false, teks: (err as Error).message }) }
-  }
-  async function aturOpdAkun(id: number, opdId: string) {
-    try {
-      await api.post(`/api/v1/akun/${id}`, { opd_id: opdId ? Number(opdId) : undefined })
-      muat()
-    } catch (err) { setPesanAkun({ ok: false, teks: (err as Error).message }) }
-  }
+
   async function tambahOpd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const f = new FormData(e.currentTarget)
+    setPesan(null)
+    const form = e.currentTarget
+    const f = new FormData(form)
     try {
-      await api.post('/api/v1/opd', { nama: String(f.get('nama') || ''), jenis: String(f.get('jenis')), situs: String(f.get('situs') || '') })
-      setPesanOpd({ ok: true, teks: 'OPD ditambahkan.' })
+      await api.post('/api/v1/opd', {
+        nama: String(f.get('nama') || ''),
+        jenis: String(f.get('jenis') || 'Dinas'),
+        situs: String(f.get('situs') || ''),
+      })
+      form.reset()
+      setPesan({ ok: true, teks: 'OPD berhasil ditambahkan.' })
       muat()
-    } catch (err) { setPesanOpd({ ok: false, teks: (err as Error).message }) }
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
   }
+
+  async function tambahSitusOpd(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setPesan(null)
+    const form = e.currentTarget
+    const f = new FormData(form)
+    try {
+      await api.post('/api/v1/admin/situs-opd', {
+        opd_id: Number(f.get('opd_id')),
+        nama: String(f.get('nama') || ''),
+        url: String(f.get('url') || ''),
+        jenis: String(f.get('jenis') || 'utama'),
+      })
+      form.reset()
+      setPesan({ ok: true, teks: 'Website OPD ditambahkan ke jadwal pantauan.' })
+      muat()
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
+  }
+
+  async function tambahSumber(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setPesan(null)
+    const form = e.currentTarget
+    const f = new FormData(form)
+    try {
+      await api.post('/api/v1/admin/sumber', {
+        jenis: String(f.get('jenis') || 'rss'),
+        nama: String(f.get('nama') || ''),
+        url: String(f.get('url') || ''),
+        interval_jam: Number(f.get('interval_jam') || 6),
+        aktif: true,
+      })
+      form.reset()
+      setPesan({ ok: true, teks: 'Sumber berita berhasil ditambahkan.' })
+      muat()
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
+  }
+
+  async function hapusSumber(id: number) {
+    setPesan(null)
+    try {
+      await api.delete(`/api/v1/admin/sumber/${id}`)
+      muat()
+    } catch (err) {
+      setPesan({ ok: false, teks: (err as Error).message })
+    }
+  }
+
+  const aktif = TAB.find((t) => t.id === tab)!
+  const situsTersaring = (situsRes?.situs ?? []).filter((s) => {
+    const q = cariSitus.trim().toLowerCase()
+    return !q || s.opd.toLowerCase().includes(q) || s.url.toLowerCase().includes(q)
+  })
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-bold">Kata Kunci & Akun Pantauan</h1>
-      {!admin && <div className="pesan bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">Anda dapat melihat daftar pantauan. Menambah/menghapus hanya bisa <b>admin</b>.</div>}
-      <div className="grid lg:grid-cols-2 gap-3">
-        <div className="kartu">
-          <h3 className="kartu-judul">Kata kunci berita <span className="r">{kata ? `${kata.terpakai}/${kata.kuota} · jadwal ${kata.jadwal} WIB` : ''}</span></h3>
+      <div className="flex items-baseline justify-between flex-wrap gap-2">
+        <h1 className="text-lg font-bold">Daftar Pantauan</h1>
+        <span className="text-xs teks-redup">
+          Kelola kata kunci, OPD &amp; website resmi, serta sumber berita pantauan
+        </span>
+      </div>
+
+      {!admin && (
+        <div className="pesan bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/60">
+          Anda dapat melihat seluruh daftar pantauan. Penambahan dan perubahan hanya dapat dilakukan oleh <b>admin</b>.
+        </div>
+      )}
+
+      <div className="kartu !p-2">
+        <div role="tablist" aria-label="Bagian daftar pantauan" className="flex gap-1 overflow-x-auto">
+          {TAB.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => { setTab(t.id); setPesan(null) }}
+              className={`btn btn-sm whitespace-nowrap ${tab === t.id ? 'btn-pri' : ''}`}
+            >
+              <t.ikon className="w-3.5 h-3.5" aria-hidden />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-xs teks-redup -mt-2">{aktif.ket}</p>
+      {pesan && <div className={pesan.ok ? 'pesan-ok' : 'pesan-galat'}>{pesan.teks}</div>}
+
+      {tab === 'kata' && (
+        <div className="kartu space-y-4">
+          <div className="kartu-judul !mb-0">
+            <span>Kata kunci pencarian luas</span>
+            <span className="r">
+              {kata ? `${kata.terpakai}/${kata.kuota} kuota · jadwal ${kata.jadwal ?? '06:00,17:00'} WIB` : 'Memuat…'}
+            </span>
+          </div>
+
           {admin && (
-            <form className="flex gap-2 mb-3" onSubmit={tambahKata}>
-              <input name="kata" className="inp" placeholder="mis. bupati pasuruan, banjir bangil" required maxLength={60} />
-              <button className="btn btn-pri">Tambah</button>
+            <form className="flex flex-col sm:flex-row gap-2" onSubmit={tambahKata}>
+              <input
+                name="kata"
+                className="inp flex-1"
+                placeholder="Contoh: banjir pasuruan, puskesmas bangil, jalan rusak gempol"
+                required
+                minLength={2}
+                maxLength={60}
+              />
+              <button type="submit" className="btn btn-pri shrink-0">
+                <Plus className="w-4 h-4" aria-hidden />
+                Tambah kata kunci
+              </button>
             </form>
           )}
-          {pesanKata && <div className={pesanKata.ok ? 'pesan-ok' : 'pesan-galat'}>{pesanKata.teks}</div>}
-          <div className="flex flex-wrap gap-1.5">
+
+          <div className="flex flex-wrap gap-2">
             {kata?.items.map((k) => (
-              <span key={k.id} className="chip border border-stone-300 dark:border-stone-700 gap-1" title={`${k.jumlah_artikel} artikel cocok · oleh ${k.dibuat_oleh}`}>
-                {k.kata} <b className="text-stone-400">{k.jumlah_artikel}</b>
-                {admin && <button className="text-rose-500 hover:text-rose-700 ml-1" onClick={() => hapusKata(k.id)}>×</button>}
+              <span
+                key={k.id}
+                className={`chip gap-1.5 py-1 px-3 ${
+                  k.dikecualikan
+                    ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800'
+                    : ''
+                }`}
+                title={
+                  k.dikecualikan
+                    ? `Dikecualikan pengelola: ${k.catatan_moderasi || 'tidak aktif di crawler'}`
+                    : `${k.jumlah_artikel} artikel cocok · ditambah ${k.dibuat_oleh}`
+                }
+              >
+                {k.dikecualikan && <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+                <span>{k.kata}</span>
+                <b className="tabular-nums teks-redup">{k.jumlah_artikel}</b>
+                {k.dikecualikan && <span className="text-[10px] font-semibold">(dikecualikan)</span>}
+                {admin && (
+                  <button
+                    type="button"
+                    className="ml-0.5 opacity-70 hover:opacity-100 text-rose-600 dark:text-rose-400"
+                    onClick={() => hapusKata(k.id)}
+                    aria-label={`Hapus ${k.kata}`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </span>
             ))}
           </div>
-          {!kata && <div className="muat">Memuat…</div>}
+          {kata && !kata.items.length && <div className="muat">Belum ada kata kunci pantauan.</div>}
         </div>
-        <div className="kartu">
-          <h3 className="kartu-judul">Tambah akun sosmed <span className="r">{akun ? `${akun.terpakai}/${akun.kuota}` : ''}</span></h3>
+      )}
+
+      {tab === 'opd' && (
+        <div className="space-y-4">
           {admin && (
-            <form className="grid gap-2" onSubmit={tambahAkun}>
-              <input name="alamat" className="inp" placeholder="tempel alamat profil, mis. https://instagram.com/dinkes.kabpas" required />
-              <div className="grid grid-cols-2 gap-2">
-                <select name="platform" className="inp">
-                  <option value="">platform otomatis</option>
-                  {['instagram', 'tiktok', 'youtube', 'facebook', 'x'].map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-                <select name="opd_id" className="inp">
-                  <option value="">— pilih OPD —</option>
-                  {opdList.map((o) => <option key={o.opd_id} value={o.opd_id}>{o.nama}</option>)}
-                </select>
-              </div>
-              <button className="btn btn-pri">Tambah akun</button>
-            </form>
-          )}
-          {pesanAkun && <div className={pesanAkun.ok ? 'pesan-ok' : 'pesan-galat'}>{pesanAkun.teks}</div>}
-          {akun && <div className="text-[11px] text-stone-400 mt-2">Kemampuan: {Object.entries(akun.kemampuan_platform).map(([k, v]) => `${k}=${v}`).join(' · ')}</div>}
-        </div>
-      </div>
-      <div className="kartu">
-        <h3 className="kartu-judul">Akun yang dipantau <span className="r">{akun?.items.length}</span></h3>
-        <div className="tblwrap"><table className="tabel">
-          <thead><tr><th>Platform</th><th>Akun</th><th>OPD</th><th>Status data</th><th>Sync terakhir</th><th></th></tr></thead>
-          <tbody>
-            {akun?.items.map((a) => (
-              <tr key={a.id}>
-                <td className="capitalize text-xs font-medium">{a.platform}</td>
-                <td><a className="hover:underline text-sm" href={a.url} target="_blank" rel="noopener noreferrer">@{a.username}</a></td>
-                <td>
-                  {admin ? (
-                    <select className="inp !py-1 !text-xs max-w-52" value={a.opd_id ?? ''} onChange={(e) => aturOpdAkun(a.id, e.target.value)}>
-                      <option value="">— tanpa OPD —</option>
-                      {opdList.map((o) => <option key={o.opd_id} value={o.opd_id}>{o.nama}</option>)}
+            <div className="grid lg:grid-cols-2 gap-3">
+              <div className="kartu">
+                <h3 className="kartu-judul">Tambah OPD baru</h3>
+                <form className="grid gap-2" onSubmit={tambahOpd}>
+                  <input name="nama" className="inp" placeholder="Nama lengkap OPD, mis. Dinas Kesehatan" required minLength={3} maxLength={160} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <select name="jenis" className="inp">
+                      {['Dinas', 'Badan', 'Bagian Setda', 'Kecamatan', 'RSUD', 'Pemkab', 'Kelurahan', 'Lainnya'].map((j) => (
+                        <option key={j} value={j}>{j}</option>
+                      ))}
                     </select>
-                  ) : (a.opd || '—')}
-                </td>
-                <td className="text-xs">
-                  <span className={`chip ${a.status_terakhir === 'ok' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                    : a.status_terakhir === 'diblokir' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                    : 'bg-stone-200 dark:bg-stone-700'}`}>{a.status_terakhir ?? 'belum ditarik'}</span>
-                  {a.pesan_terakhir && <div className="text-stone-400 mt-0.5 max-w-64 truncate" title={a.pesan_terakhir}>{a.pesan_terakhir}</div>}
-                </td>
-                <td className="text-xs whitespace-nowrap">{fmtWaktu(a.terakhir_sync)}</td>
-                <td>{admin && <button className="btn btn-sm" onClick={() => hapusAkun(a.id)}>🗑</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-        {!akun && <div className="muat">Memuat…</div>}
-      </div>
-      {admin && (
-        <div className="kartu">
-          <h3 className="kartu-judul">Tambah OPD / unit</h3>
-          <form className="grid md:grid-cols-5 gap-2 items-end" onSubmit={tambahOpd}>
-            <label className="md:col-span-2"><span className="label">Nama resmi</span><input name="nama" className="inp" required maxLength={160} /></label>
-            <label><span className="label">Jenis</span>
-              <select name="jenis" className="inp">
-                {['Dinas', 'Badan', 'Bagian Setda', 'Kecamatan', 'RSUD', 'Kelurahan', 'Pemkab', 'Lainnya'].map((j) => <option key={j}>{j}</option>)}
-              </select></label>
-            <label className="md:col-span-1"><span className="label">Situs</span><input name="situs" className="inp" placeholder="https://…" /></label>
-            <div><button className="btn btn-pri">Tambah OPD</button></div>
-          </form>
-          {pesanOpd && <div className={pesanOpd.ok ? 'pesan-ok' : 'pesan-galat'}>{pesanOpd.teks}</div>}
+                    <input name="situs" className="inp" placeholder="https://... (opsional)" />
+                  </div>
+                  <button type="submit" className="btn btn-pri justify-self-start">
+                    <Plus className="w-4 h-4" aria-hidden />
+                    Simpan OPD
+                  </button>
+                </form>
+              </div>
+              <div className="kartu">
+                <h3 className="kartu-judul">Tambah website resmi OPD</h3>
+                <form className="grid gap-2" onSubmit={tambahSitusOpd}>
+                  <select name="opd_id" className="inp" required>
+                    <option value="">Pilih OPD…</option>
+                    {opdList.map((o) => (
+                      <option key={o.opd_id} value={o.opd_id}>{o.nama}</option>
+                    ))}
+                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input name="nama" className="inp" placeholder="Label situs, mis. Portal Utama" required maxLength={120} />
+                    <input name="url" className="inp" placeholder="https://dinkes.pasuruankab.go.id" required maxLength={300} />
+                  </div>
+                  <button type="submit" className="btn btn-pri justify-self-start">
+                    <Globe className="w-4 h-4" aria-hidden />
+                    Tambahkan situs
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          <div className="kartu">
+            <div className="kartu-judul flex-wrap">
+              <span>Website OPD dipantau <span className="r ml-1">{situsRes ? `${situsRes.jumlah_situs} situs · ${situsRes.aktif} aktif` : ''}</span></span>
+              <input
+                className="inp max-w-xs !py-1 text-xs"
+                placeholder="Cari OPD atau alamat situs…"
+                value={cariSitus}
+                onChange={(e) => setCariSitus(e.target.value)}
+              />
+            </div>
+            <div className="tblwrap">
+              <table className="tabel">
+                <thead>
+                  <tr>
+                    <th>OPD</th>
+                    <th>Website</th>
+                    <th>Status</th>
+                    <th className="text-right">Berita</th>
+                    <th>Terakhir cek</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {situsTersaring.map((s) => (
+                    <tr key={s.situs_id}>
+                      <td>
+                        <div className="font-medium">{s.opd}</div>
+                        <div className="text-[11px] teks-redup">{s.jenis}</div>
+                      </td>
+                      <td className="text-xs max-w-xs truncate">
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                          {s.url}
+                        </a>
+                      </td>
+                      <td>
+                        {s.dikecualikan ? (
+                          <span
+                            className="chip bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800"
+                            title={s.catatan_moderasi || 'Dikecualikan pengelola'}
+                          >
+                            dikecualikan
+                          </span>
+                        ) : (
+                          <span
+                            className={`chip ${
+                              s.status === 'aktif'
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-800'
+                                : 'bg-stone-200 text-stone-800 dark:bg-stone-800 dark:text-stone-200'
+                            }`}
+                          >
+                            {s.status}
+                          </span>
+                        )}
+                      </td>
+                      <td className="text-right tabular-nums text-xs">{s.berita_masuk}</td>
+                      <td className="text-xs teks-redup whitespace-nowrap">{fmtWaktu(s.terakhir_cek)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!situsRes && <div className="muat">Memuat daftar website OPD…</div>}
+            {situsRes && !situsTersaring.length && <div className="muat">Tidak ada website OPD yang cocok.</div>}
+          </div>
+        </div>
+      )}
+
+      {tab === 'sumber' && (
+        <div className="space-y-4">
+          {admin && (
+            <div className="kartu">
+              <h3 className="kartu-judul">
+                Tambah sumber berita
+                <span className="r">
+                  {sumberRes && sumberRes.kuota != null ? `${sumberRes.terpakai ?? 0}/${sumberRes.kuota} kuota klien` : ''}
+                </span>
+              </h3>
+              <form className="grid md:grid-cols-12 gap-2" onSubmit={tambahSumber}>
+                <input name="nama" className="inp md:col-span-3" placeholder="Nama media, mis. Radar Pasuruan" required minLength={2} maxLength={80} />
+                <select name="jenis" className="inp md:col-span-2">
+                  <option value="rss">RSS Feed</option>
+                  <option value="html">Portal HTML</option>
+                </select>
+                <input name="url" className="inp md:col-span-5" placeholder="https://media.id/feed" required maxLength={500} />
+                <button type="submit" className="btn btn-pri md:col-span-2">
+                  <Plus className="w-4 h-4" aria-hidden />
+                  Tambah
+                </button>
+              </form>
+            </div>
+          )}
+
+          <div className="kartu">
+            <h3 className="kartu-judul">
+              Daftar sumber berita aktif
+              <span className="r">{sumberRes ? `${sumberRes.items.length} kanal` : ''}</span>
+            </h3>
+            <div className="tblwrap">
+              <table className="tabel">
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Jenis</th>
+                    <th>Alamat</th>
+                    <th>Status</th>
+                    <th>Sinkron</th>
+                    {admin && <th className="text-right">Aksi</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sumberRes?.items.map((s) => (
+                    <tr key={s.id}>
+                      <td className="font-medium">
+                        {s.nama}
+                        {s.milik_klien && (
+                          <span className="chip ml-1.5 text-[10px]">klien</span>
+                        )}
+                      </td>
+                      <td className="text-xs uppercase teks-redup">{s.jenis}</td>
+                      <td className="text-xs max-w-xs truncate">
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                          {s.url}
+                        </a>
+                      </td>
+                      <td>
+                        {s.dikecualikan ? (
+                          <span
+                            className="chip bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200"
+                            title={s.catatan_moderasi || 'Dikecualikan pengelola'}
+                          >
+                            dikecualikan
+                          </span>
+                        ) : s.aktif ? (
+                          <span className="chip bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-200">
+                            aktif
+                          </span>
+                        ) : (
+                          <span className="chip">nonaktif</span>
+                        )}
+                      </td>
+                      <td className="text-xs teks-redup whitespace-nowrap">
+                        {s.jumlah_terakhir} item · {fmtWaktu(s.terakhir_sync)}
+                      </td>
+                      {admin && (
+                        <td className="text-right">
+                          {s.milik_klien ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm text-rose-700 dark:text-rose-300"
+                              onClick={() => hapusSumber(s.id)}
+                              aria-label={`Hapus ${s.nama}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          ) : (
+                            <span className="text-[11px] teks-redup">bawaan</span>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!sumberRes && <div className="muat">Memuat sumber berita…</div>}
+          </div>
         </div>
       )}
     </div>

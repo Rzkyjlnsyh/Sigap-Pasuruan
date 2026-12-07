@@ -219,7 +219,7 @@ def kata_kunci_aktif(s: OrmSession) -> dict[int, list[str]]:
     rows = s.execute(
         select(KataKunci.klien_id, KataKunci.kata)
         .join(Klien, Klien.id == KataKunci.klien_id)
-        .where(KataKunci.aktif.is_(True), Klien.aktif.is_(True))
+        .where(KataKunci.aktif.is_(True), KataKunci.dikecualikan.is_(False), Klien.aktif.is_(True))
         .order_by(KataKunci.id)
     ).all()
     out: dict[int, list[str]] = {}
