@@ -445,13 +445,29 @@ def uji_ai(badan: AIUjiIn, request: Request, aktor: Aktor = Depends(butuh_mesin)
 # ================================================================ pengaturan
 @router.get("/pengaturan")
 def daftar_pengaturan(aktor: Aktor = Depends(aktor_saat_ini), s: OrmSession = Depends(get_db_session)):
-    return {
-        "items": [
-            {"kunci": p.kunci, "nilai": p.nilai, "jenis": p.jenis, "kategori": p.kategori,
-             "catatan": p.catatan, "diperbarui": iso_wib(p.diperbarui)}
-            for p in s.query(Pengaturan).order_by(Pengaturan.kategori, Pengaturan.kunci).all()
-        ]
-    }
+    from app.services.settings import PENGATURAN_AWAL, kunci_tersembunyi
+
+    ada = {p.kunci: p for p in s.query(Pengaturan).all()}
+    items = []
+    # Sertakan semua kunci dari DB yang tidak tersembunyi + pastikan kunci baru di PENGATURAN_AWAL ikut muncul
+    dilihat: set[str] = set()
+    for p in sorted(ada.values(), key=lambda x: (x.kategori, x.kunci)):
+        if kunci_tersembunyi(p.kunci):
+            continue
+        dilihat.add(p.kunci)
+        items.append({
+            "kunci": p.kunci, "nilai": p.nilai, "jenis": p.jenis, "kategori": p.kategori,
+            "catatan": p.catatan, "diperbarui": iso_wib(p.diperbarui),
+        })
+    for kunci, nilai, jenis, kategori, catatan in PENGATURAN_AWAL:
+        if kunci in dilihat or kunci_tersembunyi(kunci):
+            continue
+        items.append({
+            "kunci": kunci, "nilai": nilai, "jenis": jenis, "kategori": kategori,
+            "catatan": catatan, "diperbarui": "",
+        })
+    items.sort(key=lambda x: (x["kategori"], x["kunci"]))
+    return {"items": items}
 
 
 class SetIn(BaseModel):
@@ -462,10 +478,16 @@ class SetIn(BaseModel):
 @router.post("/pengaturan")
 def simpan(nilai_in: SetIn, request: Request, aktor: Aktor = Depends(butuh_mesin),
            s: OrmSession = Depends(get_db_session)):
+    from app.services.settings import KUNCI_RAHASIA_PREFIX
+
+    if any(nilai_in.kunci.startswith(p) for p in KUNCI_RAHASIA_PREFIX):
+        raise HTTPException(403, "Kunci kredensial terenkripsi hanya boleh diubah lewat panel AI & Integrasi.")
     try:
         set_pengaturan(s, nilai_in.kunci, nilai_in.nilai, aktor.username, ip_klien(request))
     except KeyError:
         raise HTTPException(404, f"pengaturan tidak dikenal: {nilai_in.kunci}") from None
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
     s.commit()
     pesan = f"{nilai_in.kunci} diperbarui. Berlaku pada pipeline berikutnya."
     if nilai_in.kunci.startswith("jadwal_"):

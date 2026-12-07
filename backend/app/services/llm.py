@@ -67,26 +67,24 @@ def hash_teks(judul: str, ringkas: str) -> str:
     return hashlib.sha1(norm(f"{judul} {ringkas or ''}").encode("utf-8")).hexdigest()
 
 
-def biaya_hari_ini(s: OrmSession) -> float:
+def biaya_hari_ini(s: OrmSession, klien_id: int | None = None) -> float:
     # rentang waktu (bukan func.date) agar portabel SQLite & PostgreSQL dan memakai indeks
     awal = now_utc().replace(hour=0, minute=0, second=0, microsecond=0)
     akhir = awal + timedelta(days=1)
-    total = (
-        s.execute(
-            select(func.coalesce(func.sum(AiUsage.biaya_idr), 0.0)).where(
-                AiUsage.waktu >= awal, AiUsage.waktu < akhir
-            )
-        ).scalar_one()
-        or 0.0
+    q = select(func.coalesce(func.sum(AiUsage.biaya_idr), 0.0)).where(
+        AiUsage.waktu >= awal, AiUsage.waktu < akhir
     )
+    if klien_id is not None:
+        q = q.where(AiUsage.klien_id == klien_id)
+    total = s.execute(q).scalar_one() or 0.0
     return float(total)
 
 
 def _catat(s: OrmSession, tugas: str, model: str, jumlah: int, tm: int, tk: int, biaya: float,
-           status: str, pesan: str | None, aktor: str) -> None:
+           status: str, pesan: str | None, aktor: str, klien_id: int | None = None) -> None:
     s.add(
         AiUsage(
-            waktu=now_utc(), tugas=tugas, model=model, jumlah_item=jumlah,
+            klien_id=klien_id, waktu=now_utc(), tugas=tugas[:20], model=model, jumlah_item=jumlah,
             token_masuk=tm, token_keluar=tk, biaya_idr=round(biaya, 2),
             dipakai_oleh=aktor[:64], status=status, pesan=(pesan or None),
         )
@@ -94,7 +92,8 @@ def _catat(s: OrmSession, tugas: str, model: str, jumlah: int, tm: int, tk: int,
     s.commit()
 
 
-def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: str = "pipeline") -> tuple[list[dict], str | None]:
+def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: str = "pipeline",
+                klien_id: int | None = None) -> tuple[list[dict], str | None]:
     """Kirim satu batch. Kembalikan (hasil_valid, galat). Galat berisi pesan bila gagal.
 
     Konfigurasi diambil dari panel (`pengaturan.llm_provider_*`) lebih dulu, lalu env.
@@ -127,11 +126,11 @@ def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: st
         with httpx.Client(timeout=180.0) as klien:
             r = klien.post(url, json=body, headers={"Authorization": f"Bearer {key}"})
         if r.status_code != 200:
-            _catat(s, "klasifikasi", model, len(batch), 0, 0, 0, "gagal", f"HTTP {r.status_code} {r.text[:150]}", aktor)
+            _catat(s, "klasifikasi_berita", model, len(batch), 0, 0, 0, "gagal", f"HTTP {r.status_code} {r.text[:150]}", aktor, klien_id)
             return [], f"HTTP {r.status_code}"
         d = r.json()
     except httpx.HTTPError as e:
-        _catat(s, "klasifikasi", model, len(batch), 0, 0, 0, "gagal", str(e)[:200], aktor)
+        _catat(s, "klasifikasi_berita", model, len(batch), 0, 0, 0, "gagal", str(e)[:200], aktor, klien_id)
         return [], str(e)[:120]
 
     pakai = d.get("usage") or {}
@@ -140,7 +139,7 @@ def panggil_llm(s: OrmSession, batch: list[dict], amb: dict[str, Any], aktor: st
         tm / 1000.0 * float(amb.get("tarif_masuk_per_1k", 4))
         + tk / 1000.0 * float(amb.get("tarif_keluar_per_1k", 16))
     )
-    _catat(s, "klasifikasi", model, len(batch), tm, tk, biaya, "sukses", None, aktor)
+    _catat(s, "klasifikasi_berita", model, len(batch), tm, tk, biaya, "sukses", None, aktor, klien_id)
 
     teks = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
     try:

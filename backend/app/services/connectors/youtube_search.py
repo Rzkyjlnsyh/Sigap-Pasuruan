@@ -125,11 +125,15 @@ def cari_youtube_publik(kata: str, maks: int = 20) -> list[dict[str, Any]]:
     return list(unik.values())[:maks]
 
 
-def jalankan(s: OrmSession, klien_id: int | None = None, maks_kata: int = 12, jeda_detik: float = 1.2) -> dict[str, Any]:
+def jalankan(s: OrmSession, klien_id: int | None = None, maks_kata: int | None = None, jeda_detik: float | None = None) -> dict[str, Any]:
     """Jalankan penarikan YouTube Video + Shorts tanpa API key untuk seluruh klien aktif."""
     if not _KUNCI.acquire(blocking=False):
         return {"status": "sibuk", "pesan": "penarikan YouTube sedang berjalan"}
 
+    from app.services.konfig_klien import baca_konfig_crawler
+    from app.services.settings import ambang
+
+    amb = ambang(s)
     run = SyncRun(mulai=now_utc(), sumber="youtube-publik", status="jalan")
     s.add(run)
     s.commit()
@@ -142,6 +146,11 @@ def jalankan(s: OrmSession, klien_id: int | None = None, maks_kata: int = 12, je
         gaz = muat_gazetteer()
 
         for klien in q.all():
+            cfg_k = baca_konfig_crawler(klien, amb)
+            if not cfg_k.get("youtube_aktif", True):
+                continue
+            batas_k = int(maks_kata if maks_kata is not None else cfg_k.get("youtube_maks_kata", 25))
+            jeda_k = float(jeda_detik if jeda_detik is not None else cfg_k.get("youtube_jeda_detik", 2.0))
             daftar_kata = [
                 r.kata
                 for r in s.query(KataKunci)
@@ -151,12 +160,12 @@ def jalankan(s: OrmSession, klien_id: int | None = None, maks_kata: int = 12, je
                     KataKunci.dikecualikan.is_(False),
                 )
                 .order_by(KataKunci.id)
-                .limit(maks_kata)
+                .limit(batas_k)
                 .all()
             ]
             for idx, kata in enumerate(daftar_kata):
-                if idx > 0 and jeda_detik > 0:
-                    time.sleep(jeda_detik)
+                if idx > 0 and jeda_k > 0:
+                    time.sleep(jeda_k)
                 try:
                     hasil = cari_youtube_publik(kata)
                 except Exception as e:

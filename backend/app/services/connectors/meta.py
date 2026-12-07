@@ -69,8 +69,14 @@ def jalankan(s: OrmSession, klien_id: int | None = None, maks_tagar: int = 8) ->
         kat = kategori_untuk_klasifikasi(s)
         gaz = muat_gazetteer()
 
+        from app.services.konfig_klien import baca_konfig_crawler
+        from app.services.settings import ambang
+
+        amb = ambang(s)
         with httpx.Client(timeout=20.0) as kh:
             for klien in q.all():
+                if not baca_konfig_crawler(klien, amb).get("meta_aktif", True):
+                    continue
                 kata_aktif = [
                     r.kata
                     for r in s.query(KataKunci)

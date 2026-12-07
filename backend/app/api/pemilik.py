@@ -90,6 +90,12 @@ def ringkasan_mesin(aktor: Aktor = Depends(butuh_pemilik), s: OrmSession = Depen
 
 # ================================================================ manajemen klien (multi-tenant)
 def _serialize_klien(s: OrmSession, k: Klien) -> dict:
+    from app.models import KontenSosmed
+    from app.services.konfig_klien import baca_konfig_crawler
+    from app.services.llm import biaya_hari_ini
+    from app.services.settings import ambang
+
+    amb = ambang(s)
     return {
         "id": k.id,
         "kode": k.kode,
@@ -103,10 +109,12 @@ def _serialize_klien(s: OrmSession, k: Klien) -> dict:
         "kuota_situs_opd": k.kuota_situs_opd,
         "kuota_akun": k.kuota_akun,
         "batas_biaya_ai_harian": k.batas_biaya_ai_harian,
+        "biaya_ai_hari_ini": round(biaya_hari_ini(s, k.id), 2),
         "lembar_sosmed": k.lembar_sosmed or "",
         "lembar_platform": k.lembar_platform or "tiktok",
         "lembar_terakhir": iso_wib(k.lembar_terakhir),
         "meta_page_ids": k.meta_page_ids or "",
+        "konfig_crawler": baca_konfig_crawler(k, amb),
         "dibuat": iso_wib(k.dibuat),
         "statistik": {
             "pengguna": s.query(Pengguna).filter(Pengguna.klien_id == k.id, Pengguna.peran != "pemilik").count(),
@@ -115,6 +123,7 @@ def _serialize_klien(s: OrmSession, k: Klien) -> dict:
             "situs_opd": s.query(OpdSitus).join(Opd, Opd.id == OpdSitus.opd_id).filter(Opd.klien_id == k.id).count(),
             "sumber": s.query(Sumber).filter(Sumber.klien_id == k.id).count(),
             "artikel": s.query(ArtikelKlien).filter(ArtikelKlien.klien_id == k.id).count(),
+            "sosmed": s.query(KontenSosmed).filter(KontenSosmed.klien_id == k.id).count(),
         },
     }
 
@@ -202,11 +211,14 @@ class KlienUbahIn(BaseModel):
     lembar_sosmed: str | None = Field(default=None, max_length=300)
     lembar_platform: str | None = Field(default=None, max_length=120)
     meta_page_ids: str | None = Field(default=None, max_length=300)
+    konfig_crawler: dict | None = None
 
 
 @router.patch("/klien/{klien_id}")
 def ubah_klien(klien_id: int, badan: KlienUbahIn, request: Request, aktor: Aktor = Depends(butuh_pemilik),
                s: OrmSession = Depends(get_db_session)):
+    import json
+
     k = s.get(Klien, klien_id)
     if not k:
         raise HTTPException(404, "Klien tidak ditemukan.")
@@ -218,6 +230,15 @@ def ubah_klien(klien_id: int, badan: KlienUbahIn, request: Request, aktor: Aktor
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
     perubahan: list[str] = []
+    if badan.konfig_crawler is not None:
+        from app.services.konfig_klien import validasi_konfig_crawler
+
+        try:
+            bersih_cfg = validasi_konfig_crawler(badan.konfig_crawler)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        k.konfig_crawler = json.dumps(bersih_cfg, ensure_ascii=False)
+        perubahan.append("konfig_crawler")
     for field in ("nama", "domain", "aktif", "lisensi_mulai", "lisensi_sampai",
                   "kuota_kata_kunci", "kuota_sumber", "kuota_situs_opd", "batas_biaya_ai_harian",
                   "lembar_sosmed", "lembar_platform", "meta_page_ids"):
@@ -364,7 +385,9 @@ def daftar_pantauan(
         ]
     else:
         qry = s.query(Sumber).filter(Sumber.catatan != "kata_kunci")
-        if klien_id:
+        if klien_id == 0:
+            qry = qry.filter(Sumber.klien_id.is_(None))
+        elif klien_id:
             qry = qry.filter(Sumber.klien_id == klien_id)
         if status == "dikecualikan":
             qry = qry.filter(Sumber.dikecualikan.is_(True))
@@ -377,7 +400,7 @@ def daftar_pantauan(
         items = [
             {
                 "id": r.id, "jenis": "sumber", "klien_id": r.klien_id,
-                "klien": peta_klien.get(r.klien_id, "Global (Mesin)") if r.klien_id else "Global (Mesin)",
+                "klien": peta_klien.get(r.klien_id, "Global (Semua Klien)") if r.klien_id else "Global (Semua Klien)",
                 "judul": r.nama, "sub": r.url,
                 "aktif": bool(r.aktif), "dikecualikan": bool(r.dikecualikan),
                 "catatan_moderasi": r.catatan_moderasi or "", "dibuat": iso_wib(r.terakhir_sync),
@@ -440,3 +463,183 @@ def moderasi_pantauan(
     audit_aman(s, aktor.username, aksi, f"{jenis}:{label}", None, catatan or "ok", ip_klien(request))
     s.commit()
     return {"id": item_id, "jenis": jenis, "dikecualikan": badan.dikecualikan, "catatan_moderasi": row.catatan_moderasi}
+
+
+# ================================================================ manajer jadwal otomatis (cron)
+@router.get("/jadwal")
+def daftar_jadwal(aktor: Aktor = Depends(butuh_pemilik), s: OrmSession = Depends(get_db_session)):
+    from app.scheduler import daftar_jadwal_aktif
+
+    return daftar_jadwal_aktif(s)
+
+
+class JadwalIn(BaseModel):
+    kunci: str = Field(min_length=7, max_length=40)
+    spesifikasi: str = Field(max_length=120)
+
+
+@router.post("/jadwal")
+def simpan_jadwal(badan: JadwalIn, request: Request, aktor: Aktor = Depends(butuh_pemilik),
+                  s: OrmSession = Depends(get_db_session)):
+    from app.scheduler import KATALOG_JADWAL, daftar_jadwal_aktif, jadwal_ulang
+    from app.services.settings import set_pengaturan
+
+    kunci_sah = {x["kunci"] for x in KATALOG_JADWAL}
+    if badan.kunci not in kunci_sah:
+        raise HTTPException(400, f"Kunci jadwal tidak dikenal: {badan.kunci}")
+    try:
+        set_pengaturan(s, badan.kunci, badan.spesifikasi, aktor.username, ip_klien(request))
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    s.commit()
+    ulang = jadwal_ulang()
+    res = daftar_jadwal_aktif(s)
+    res["pesan"] = (
+        f"Jadwal {badan.kunci} diperbarui dan langsung aktif di scheduler."
+        if ulang
+        else f"Jadwal {badan.kunci} tersimpan (scheduler akan memuat saat aktif)."
+    )
+    return res
+
+
+# ================================================================ monitoring biaya & penggunaan AI per tenant
+_LABEL_TUGAS_AI = {
+    "klasifikasi_berita": "Klasifikasi & sentimen berita",
+    "klasifikasi": "Klasifikasi & sentimen berita",
+    "klasifikasi_sosmed": "Klasifikasi & validasi sosmed",
+    "sosmed": "Klasifikasi & validasi sosmed",
+    "youtube": "Analisis konten YouTube",
+    "ringkasan": "Ringkasan laporan / isu",
+}
+
+
+@router.get("/biaya-ai")
+def monitoring_biaya_ai(
+    hari: int = 30,
+    klien_id: int | None = None,
+    aktor: Aktor = Depends(butuh_pemilik),
+    s: OrmSession = Depends(get_db_session),
+):
+    from datetime import timedelta
+
+    from app.services.llm import biaya_hari_ini
+
+    hari = max(1, min(hari, 365))
+    sejak = now_utc() - timedelta(days=hari)
+    semua_klien = s.query(Klien).order_by(Klien.id).all()
+    peta_klien = {k.id: k for k in semua_klien}
+
+    q = s.query(AiUsage).filter(AiUsage.waktu >= sejak)
+    if klien_id is not None:
+        q = q.filter(AiUsage.klien_id == klien_id)
+    baris = q.order_by(AiUsage.id.desc()).all()
+
+    agregat: dict[int, dict] = {}
+    for k in semua_klien:
+        if klien_id is not None and k.id != klien_id:
+            continue
+        agregat[k.id] = {
+            "klien_id": k.id,
+            "kode": k.kode,
+            "nama": k.nama,
+            "batas_harian": float(k.batas_biaya_ai_harian),
+            "biaya_hari_ini": round(biaya_hari_ini(s, k.id), 2),
+            "biaya_periode": 0.0,
+            "panggilan": 0,
+            "item": 0,
+            "token_masuk": 0,
+            "token_keluar": 0,
+            "per_tugas": {},
+        }
+
+    total_biaya = 0.0
+    total_tm = total_tk = total_item = 0
+    for r in baris:
+        kid = r.klien_id or 0
+        if kid not in agregat:
+            agregat[kid] = {
+                "klien_id": kid,
+                "kode": "global",
+                "nama": "Sistem / Belum Terpetakan",
+                "batas_harian": 0.0,
+                "biaya_hari_ini": 0.0,
+                "biaya_periode": 0.0,
+                "panggilan": 0,
+                "item": 0,
+                "token_masuk": 0,
+                "token_keluar": 0,
+                "per_tugas": {},
+            }
+        ent = agregat[kid]
+        biaya_r = float(r.biaya_idr or 0.0)
+        tm_r = int(r.token_masuk or 0)
+        tk_r = int(r.token_keluar or 0)
+        it_r = int(r.jumlah_item or 0)
+
+        ent["biaya_periode"] = round(ent["biaya_periode"] + biaya_r, 2)
+        ent["panggilan"] += 1
+        ent["item"] += it_r
+        ent["token_masuk"] += tm_r
+        ent["token_keluar"] += tk_r
+
+        t_key = r.tugas or "lainnya"
+        t_ent = ent["per_tugas"].setdefault(
+            t_key,
+            {
+                "tugas": t_key,
+                "label": _LABEL_TUGAS_AI.get(t_key, t_key.replace("_", " ").title()),
+                "panggilan": 0,
+                "item": 0,
+                "biaya_idr": 0.0,
+            },
+        )
+        t_ent["panggilan"] += 1
+        t_ent["item"] += it_r
+        t_ent["biaya_idr"] = round(t_ent["biaya_idr"] + biaya_r, 2)
+
+        total_biaya += biaya_r
+        total_tm += tm_r
+        total_tk += tk_r
+        total_item += it_r
+
+    per_klien = []
+    for ent in agregat.values():
+        persen = round((ent["biaya_hari_ini"] / ent["batas_harian"]) * 100, 1) if ent["batas_harian"] > 0 else 0.0
+        per_klien.append({
+            **{k: v for k, v in ent.items() if k != "per_tugas"},
+            "persen_harian": min(100.0, persen),
+            "rincian_tugas": list(ent["per_tugas"].values()),
+        })
+
+    riwayat = [
+        {
+            "id": r.id,
+            "waktu": iso_wib(r.waktu),
+            "klien_id": r.klien_id,
+            "klien": peta_klien[r.klien_id].nama if r.klien_id in peta_klien else "Sistem / Global",
+            "tugas": r.tugas,
+            "label_tugas": _LABEL_TUGAS_AI.get(r.tugas, r.tugas),
+            "model": r.model,
+            "jumlah_item": r.jumlah_item,
+            "token_masuk": r.token_masuk,
+            "token_keluar": r.token_keluar,
+            "biaya_idr": round(float(r.biaya_idr or 0.0), 2),
+            "status": r.status,
+            "pesan": r.pesan or "",
+        }
+        for r in baris[:60]
+    ]
+
+    return {
+        "hari": hari,
+        "ringkasan": {
+            "biaya_hari_ini": round(biaya_hari_ini(s, klien_id), 2),
+            "biaya_periode": round(total_biaya, 2),
+            "total_panggilan": len(baris),
+            "total_item": total_item,
+            "total_token_masuk": total_tm,
+            "total_token_keluar": total_tk,
+        },
+        "per_klien": per_klien,
+        "riwayat": riwayat,
+    }

@@ -228,11 +228,17 @@ def jalankan_klien(s: OrmSession, klien: Klien, paksa: bool = False) -> dict[str
 
 
 def jalankan_semua(s: OrmSession, klien_id: int | None = None, paksa: bool = False) -> dict[str, Any]:
+    from app.services.konfig_klien import baca_konfig_crawler
+    from app.services.settings import ambang
+
+    amb = ambang(s)
     q = s.query(Klien).filter(Klien.aktif.is_(True))
     if klien_id:
         q = q.filter(Klien.id == klien_id)
     hasil: dict[str, Any] = {}
     for k in q.all():
+        if not baca_konfig_crawler(k, amb).get("muse_aktif", True):
+            continue
         if (k.lembar_sosmed or "").strip():
             hasil[k.kode] = jalankan_klien(s, k, paksa=paksa)
     return {"klien": hasil}

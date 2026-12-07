@@ -61,6 +61,7 @@ class Klien(Base):
     lembar_platform: Mapped[str] = mapped_column(String(120), default="tiktok", nullable=False)
     lembar_hash: Mapped[str] = mapped_column(String(64), default="", nullable=False)
     meta_page_ids: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    konfig_crawler: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     lembar_terakhir: Mapped[datetime | None] = mapped_column(DateTime)
     dibuat: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
@@ -252,6 +253,7 @@ class AiUsage(Base):
 
     __tablename__ = "ai_usage"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    klien_id: Mapped[int | None] = mapped_column(ForeignKey("klien.id", ondelete="SET NULL"), index=True)
     waktu: Mapped[datetime] = mapped_column(DateTime, default=_now, index=True)
     tugas: Mapped[str] = mapped_column(String(20), nullable=False)      # klasifikasi | youtube | ...
     model: Mapped[str] = mapped_column(String(40), nullable=False)

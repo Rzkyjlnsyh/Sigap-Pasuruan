@@ -115,77 +115,91 @@ def perkaya_llm(s: OrmSession, amb: dict[str, Any], batas_item: int | None = Non
     _, kec, _ = muat_gazetteer()
     kec_nama = list(kec.values())
     baris = s.execute(
-        select(Mention.id, Mention.artikel_id, Artikel.judul, Artikel.ringkas, Artikel.media)
+        select(Mention.id, Mention.klien_id, Mention.artikel_id, Artikel.judul, Artikel.ringkas, Artikel.media)
         .join(Artikel, Artikel.id == Mention.artikel_id)
         .where(Mention.model.is_(None))
-        .order_by(Artikel.tanggal.desc(), Artikel.id.desc())
+        .order_by(Mention.klien_id.asc(), Artikel.tanggal.desc(), Artikel.id.desc())
         .limit(maks)
     ).all()
     if not baris:
         return 0, "semua item sudah berlabel AI"
 
+    from app.models import Klien
+    from app.services.konfig_klien import baca_konfig_crawler
+
+    peta_klien = {k.id: k for k in s.query(Klien).all()}
+    per_klien: dict[int, list] = {}
+    for b in baris:
+        per_klien.setdefault(int(b.klien_id), []).append(b)
+
     amb_kirim = dict(amb)
     amb_kirim["_kategori_aktif"] = kategori
     diperbarui = panggilan = gagal = 0
-    for awal in range(0, len(baris), ub):
-        if biaya_hari_ini(s) >= batas_biaya:
-            log.warning("batas biaya AI harian tercapai — sisa batch dilewati")
-            break
-        batch = baris[awal : awal + ub]
-        kunci_cache = [hash_teks(b.judul, b.ringkas) for b in batch]
-        hasil_batch: dict[int, dict] = {}
-        sisa: list[int] = []
-        for n, kc in enumerate(kunci_cache):
-            h = muat_cache(s, kc, model, versi)
-            if h:
-                hasil_batch[n] = h
-            else:
-                sisa.append(n)
-        if sisa:
-            kirim = [{"judul": batch[n].judul, "ringkas": batch[n].ringkas, "media": batch[n].media} for n in sisa]
-            hasil, galat = panggil_llm(s, kirim, amb_kirim, aktor)
-            panggilan += 1
-            if galat:
-                gagal += 1
-                log.warning("batch %d gagal: %s", awal // ub + 1, galat)
-                continue
-            for h in hasil:
-                try:
-                    n = int(h.get("i")) - 1
-                except (TypeError, ValueError):
+    for kid, grup in per_klien.items():
+        k_obj = peta_klien.get(kid)
+        cfg_k = baca_konfig_crawler(k_obj, amb)
+        if not cfg_k.get("ai_aktif", True):
+            continue
+        batas_k = float(k_obj.batas_biaya_ai_harian) if k_obj else batas_biaya
+        for awal in range(0, len(grup), ub):
+            if biaya_hari_ini(s) >= batas_biaya or biaya_hari_ini(s, kid) >= batas_k:
+                log.warning("batas biaya AI harian tercapai (klien=%s) — sisa batch dilewati", kid)
+                break
+            batch = grup[awal : awal + ub]
+            kunci_cache = [hash_teks(b.judul, b.ringkas) for b in batch]
+            hasil_batch: dict[int, dict] = {}
+            sisa: list[int] = []
+            for n, kc in enumerate(kunci_cache):
+                h = muat_cache(s, kc, model, versi)
+                if h:
+                    hasil_batch[n] = h
+                else:
+                    sisa.append(n)
+            if sisa:
+                kirim = [{"judul": batch[n].judul, "ringkas": batch[n].ringkas, "media": batch[n].media} for n in sisa]
+                hasil, galat = panggil_llm(s, kirim, amb_kirim, aktor, klien_id=kid)
+                panggilan += 1
+                if galat:
+                    gagal += 1
+                    log.warning("batch %d gagal: %s", awal // ub + 1, galat)
                     continue
-                if 0 <= n < len(kirim):
-                    simpan_cache(s, kunci_cache[sisa[n]], model, versi, h)
-                    s.commit()
-                    hasil_batch[sisa[n]] = h
-        bersih = validasi_hasil(
-            [dict(v, i=n + 1) for n, v in sorted(hasil_batch.items())], batch, kategori, kec_nama
-        )
-        for n, v in bersih.items():
-            m = s.get(Mention, batch[n].id)
-            if m is None:
-                continue
-            if v["sentimen"]:
-                m.sentimen = v["sentimen"]
-            if v["topik"]:
-                m.topik, m.opd, m.kode_kategori = v["topik"], v["opd"] or m.opd, v["kode_kategori"]
-            if v["intensitas"]:
-                m.intensitas = v["intensitas"]
-            if v["urgensi"]:
-                m.urgensi = v["urgensi"]
-            m.potensi_krisis = v["krisis"]
-            m.target = v["target"]
-            if v["lokasi"]:
-                m.lokasi = v["lokasi"]
-            if v["presisi"]:
-                m.presisi = v["presisi"]
-            m.lokasi_llm, m.presisi_llm = v["lokasi"], v["presisi"]
-            m.topik_llm, m.opd_llm, m.kode_kategori_llm = v["topik"], v["opd"], v["kode_kategori"]
-            m.ringkas_ai, m.alasan_ai = v["ringkas"], v["alasan"]
-            m.model, m.prompt_versi, m.diubah_oleh, m.diperbarui = model, versi, aktor, now_utc()
-            diperbarui += 1
-        s.commit()
-        log.info("batch %d: %d item | biaya hari ini Rp %.0f", awal // ub + 1, len(bersih), biaya_hari_ini(s))
+                for h in hasil:
+                    try:
+                        n = int(h.get("i")) - 1
+                    except (TypeError, ValueError):
+                        continue
+                    if 0 <= n < len(kirim):
+                        simpan_cache(s, kunci_cache[sisa[n]], model, versi, h)
+                        s.commit()
+                        hasil_batch[sisa[n]] = h
+            bersih = validasi_hasil(
+                [dict(v, i=n + 1) for n, v in sorted(hasil_batch.items())], batch, kategori, kec_nama
+            )
+            for n, v in bersih.items():
+                m = s.get(Mention, batch[n].id)
+                if m is None:
+                    continue
+                if v["sentimen"]:
+                    m.sentimen = v["sentimen"]
+                if v["topik"]:
+                    m.topik, m.opd, m.kode_kategori = v["topik"], v["opd"] or m.opd, v["kode_kategori"]
+                if v["intensitas"]:
+                    m.intensitas = v["intensitas"]
+                if v["urgensi"]:
+                    m.urgensi = v["urgensi"]
+                m.potensi_krisis = v["krisis"]
+                m.target = v["target"]
+                if v["lokasi"]:
+                    m.lokasi = v["lokasi"]
+                if v["presisi"]:
+                    m.presisi = v["presisi"]
+                m.lokasi_llm, m.presisi_llm = v["lokasi"], v["presisi"]
+                m.topik_llm, m.opd_llm, m.kode_kategori_llm = v["topik"], v["opd"], v["kode_kategori"]
+                m.ringkas_ai, m.alasan_ai = v["ringkas"], v["alasan"]
+                m.model, m.prompt_versi, m.diubah_oleh, m.diperbarui = model, versi, aktor, now_utc()
+                diperbarui += 1
+            s.commit()
+            log.info("batch %d (klien=%s): %d item | biaya hari ini Rp %.0f", awal // ub + 1, kid, len(bersih), biaya_hari_ini(s))
     return diperbarui, f"ok ({panggilan} panggilan, {gagal} gagal)"
 
 
