@@ -146,14 +146,34 @@ def cek_host_eksternal(url_host: str) -> None:
 
     Dipanggil sebelum httpx menarik URL dari tabel sumber/konfigurasi.
     """
+    host = (url_host or "").strip().strip("[]").lower()
+    if not host or host in ("localhost", "localhost.localdomain"):
+        raise HTTPException(400, f"Alamat internal tidak boleh ditarik: {url_host}")
     try:
-        infos = socket.getaddrinfo(url_host, None)
+        ip_lit = ipaddress.ip_address(host)
+        if any(ip_lit in net for net in _JARINGAN_BLOKIR):
+            raise HTTPException(400, f"Alamat internal tidak boleh ditarik: {url_host}")
+        return
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, None)
     except socket.gaierror as e:
         raise HTTPException(400, f"Host tidak bisa diselesaikan: {url_host}") from e
     for info in infos:
         ip = ipaddress.ip_address(info[4][0])
         if any(ip in net for net in _JARINGAN_BLOKIR):
             raise HTTPException(400, f"Alamat internal tidak boleh ditarik: {url_host}")
+
+
+def cek_url_eksternal(url: str) -> None:
+    """Validasi URL lengkap bebas SSRF (loopback, LAN privat, metadata cloud)."""
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname
+    if not host:
+        raise HTTPException(400, "URL tidak memiliki host yang sah.")
+    cek_host_eksternal(host)
 
 
 __all__ = [
@@ -164,5 +184,6 @@ __all__ = [
     "audit_aman",
     "catat_audit",
     "cek_host_eksternal",
+    "cek_url_eksternal",
     "iso_wib",
 ]

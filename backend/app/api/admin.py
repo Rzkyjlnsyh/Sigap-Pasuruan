@@ -236,8 +236,11 @@ class SumberIn(BaseModel):
 @router.post("/sumber")
 def simpan_sumber(badan: SumberIn, request: Request, aktor: Aktor = Depends(butuh_peran("admin")),
                   s: OrmSession = Depends(get_db_session)):
+    from app.core.audit import cek_url_eksternal
+
     if not url_aman(badan.url):
         raise HTTPException(400, "Alamat harus http(s).")
+    cek_url_eksternal(badan.url)
     if badan.id:
         r = s.get(Sumber, badan.id)
         if not r:
@@ -291,6 +294,9 @@ def uji_sumber(badan: UjiSumberIn, request: Request, aktor: Aktor = Depends(butu
     r = s.get(Sumber, badan.id)
     if not r:
         raise HTTPException(404, "Sumber tidak ditemukan.")
+    from app.core.audit import cek_url_eksternal
+
+    cek_url_eksternal(r.url)
     h = tarik_sumber(r, jeda_detik=0.0)
     audit_aman(s, aktor.username, "uji_sumber", r.nama, None,
                f"HTTP {h.kode} · {len(h.items)} item {h.galat or ''}", ip_klien(request))
@@ -320,9 +326,12 @@ def tambah_situs_opd(badan: SitusBaruIn, request: Request, aktor: Aktor = Depend
     from app.models import Opd, OpdSitus, SitusPantau
     from app.services import situs_opd
 
+    from app.core.audit import cek_url_eksternal
+
     url = badan.url.strip()
     if not url_aman(url):
         raise HTTPException(400, "Alamat website harus diawali http(s).")
+    cek_url_eksternal(url)
     opd = s.query(Opd).filter_by(id=badan.opd_id, klien_id=aktor.klien.id, aktif=True).first()
     if opd is None:
         raise HTTPException(404, "OPD tidak ditemukan pada tenant Anda.")
