@@ -114,18 +114,19 @@ def perkaya_llm(s: OrmSession, amb: dict[str, Any], batas_item: int | None = Non
     ]
     _, kec, _ = muat_gazetteer()
     kec_nama = list(kec.values())
+    from app.models import ArtikelKlien, Klien
+    from app.services.konfig_klien import baca_konfig_crawler
+
     baris = s.execute(
-        select(Mention.id, Mention.klien_id, Mention.artikel_id, Artikel.judul, Artikel.ringkas, Artikel.media)
+        select(Mention.id, ArtikelKlien.klien_id, Mention.artikel_id, Artikel.judul, Artikel.ringkas, Artikel.media)
         .join(Artikel, Artikel.id == Mention.artikel_id)
+        .join(ArtikelKlien, ArtikelKlien.artikel_id == Artikel.id)
         .where(Mention.model.is_(None))
-        .order_by(Mention.klien_id.asc(), Artikel.tanggal.desc(), Artikel.id.desc())
+        .order_by(ArtikelKlien.klien_id.asc(), Artikel.tanggal.desc(), Artikel.id.desc())
         .limit(maks)
     ).all()
     if not baris:
         return 0, "semua item sudah berlabel AI"
-
-    from app.models import Klien
-    from app.services.konfig_klien import baca_konfig_crawler
 
     peta_klien = {k.id: k for k in s.query(Klien).all()}
     per_klien: dict[int, list] = {}

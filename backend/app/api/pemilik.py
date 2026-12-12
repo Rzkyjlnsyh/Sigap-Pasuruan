@@ -272,6 +272,27 @@ def tarik_muse_klien(klien_id: int, request: Request, aktor: Aktor = Depends(but
     return hasil
 
 
+@router.post("/klien/{klien_id}/kunci-api")
+def terbitkan_kunci_api(klien_id: int, request: Request, aktor: Aktor = Depends(butuh_pemilik),
+                        s: OrmSession = Depends(get_db_session)):
+    """Terbitkan / rotasi kunci API sinkronisasi (sgp_...) untuk server klien jarak jauh."""
+    from app.api.mesin import kunci_baru, sidik
+
+    k = s.get(Klien, klien_id)
+    if not k:
+        raise HTTPException(404, "Klien tidak ditemukan.")
+    kunci = kunci_baru()
+    k.api_kunci_hash = sidik(kunci)
+    audit_aman(s, aktor.username, "terbitkan_kunci_api", k.kode, None, "rotasi sgp_***", ip_klien(request))
+    s.commit()
+    return {
+        "klien_id": k.id,
+        "kode": k.kode,
+        "kunci_api": kunci,
+        "pesan": "Simpan kunci ini di SIGAP_SYNC_API_KEY server klien (hanya ditampilkan sekali).",
+    }
+
+
 # ================================================================ integrasi Meta Graph API (terenkripsi)
 @router.get("/integrasi/meta")
 def status_meta(aktor: Aktor = Depends(butuh_pemilik), s: OrmSession = Depends(get_db_session)):

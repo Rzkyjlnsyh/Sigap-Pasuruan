@@ -65,6 +65,12 @@ def jalankan_job(badan: JobIn, request: Request, aktor: Aktor = Depends(butuh_me
     ip = ip_klien(request)
 
     def _pipeline(sesi):
+        from app.config import get_settings
+        if get_settings().sync_mode == "klien":
+            from app.services.sync_client import sinkron_dari_hub
+
+            sinkron_dari_hub(sesi)
+            return
         from app.services.pipeline.runner import jalankan
 
         jalankan(sesi, panen_baru=True, pakai_llm=badan.llm, semua_sumber=badan.semua_sumber, aktor=aktor.username)

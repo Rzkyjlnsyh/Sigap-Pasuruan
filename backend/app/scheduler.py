@@ -143,6 +143,12 @@ def _cadangan(s):
     bk(s)
 
 
+def _sinkron_hub(s):
+    from app.services.sync_client import sinkron_dari_hub
+
+    sinkron_dari_hub(s)
+
+
 def _cron_mingguan(cron: str) -> str:
     bagian = cron.split()
     bagian[4] = "sun"
@@ -194,6 +200,25 @@ def _pasang_satu(sch: BackgroundScheduler, jid: str, spec: str) -> None:
 
 def _pasang_job(sch: BackgroundScheduler, amb: dict) -> None:
     """Daftarkan seluruh job dari pengaturan (dipakai saat mulai & saat jadwal diubah)."""
+    from app.config import get_settings
+
+    st = get_settings()
+    if st.sync_mode == "klien":
+        # Mode server klien (mis. 172.26.25.113): tarik hasil crawler dari Hub,
+        # tetap jalankan laporan, Kabar Pagi, dan cadangan database lokal.
+        menit = max(5, int(st.sync_interval_minutes or 15))
+        sch.add_job(
+            _job("sync-hub")(_sinkron_hub),
+            IntervalTrigger(minutes=menit, timezone="Asia/Jakarta"),
+            id="sync-hub-interval",
+            replace_existing=True,
+        )
+        for item in KATALOG_JADWAL:
+            if item["id"] in ("laporan", "koran", "cadangan"):
+                spec = str(amb.get(item["kunci"], item["bawaan"]))
+                _pasang_satu(sch, item["id"], spec)
+        return
+
     for item in KATALOG_JADWAL:
         spec = str(amb.get(item["kunci"], item["bawaan"]))
         _pasang_satu(sch, item["id"], spec)

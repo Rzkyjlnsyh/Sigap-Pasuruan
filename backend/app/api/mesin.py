@@ -169,3 +169,30 @@ def kata_hapus(kid: int, request: Request, k: Klien = Depends(butuh_klien),
     s.delete(row)
     audit_aman(s, f"klien:{k.kode}", "hapus_kata_kunci", row.kata, None, None, "")
     return kata_list(k=k, s=s)
+
+
+# ================================================================ sinkronisasi Hub <-> Klien
+@router.get("/sync/tarik")
+def sync_tarik(sejak: str | None = None, limit: int = 200,
+               k: Klien = Depends(butuh_klien), s: OrmSession = Depends(get_db_session)):
+    """Ekspor inkremental hasil crawler khusus tenant pemegang kunci API."""
+    from app.services.sync_hub import ekspor_inkremental
+
+    return ekspor_inkremental(s, k, sejak_iso=sejak, limit=limit)
+
+
+class SyncPantauanIn(BaseModel):
+    kata_kunci: list[dict] = Field(default_factory=list)
+    opd: list[dict] = Field(default_factory=list)
+    situs_opd: list[dict] = Field(default_factory=list)
+    sumber: list[dict] = Field(default_factory=list)
+
+
+@router.post("/sync/pantauan")
+def sync_pantauan(badan: SyncPantauanIn, k: Klien = Depends(butuh_klien), s: OrmSession = Depends(get_db_session)):
+    """Terima pembaruan daftar pantauan dari server klien (menghormati kuota & moderasi Hub)."""
+    from app.services.sync_hub import terima_pantauan_klien
+
+    res = terima_pantauan_klien(s, k, badan.model_dump())
+    audit_aman(s, f"klien:{k.kode}", "sync_pantauan", k.kode, None, str(res)[:160], "")
+    return {"status": "sukses", **res}

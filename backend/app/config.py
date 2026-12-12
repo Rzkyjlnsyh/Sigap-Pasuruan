@@ -105,8 +105,13 @@ class Settings(BaseSettings):
     lisensi_mulai: date = date(2026, 2, 1)
     lisensi_sampai: date = date(2027, 2, 28)
 
-    # ---- scheduler
+    # ---- scheduler & sinkronisasi hybrid (hub <-> klien)
     scheduler_enabled: bool = True
+    sync_mode: str = "hub"                      # hub (mesin crawler pusat) | klien (dasbor tenant jarak jauh)
+    sync_hub_url: str = ""                      # contoh: https://agent.wonten.tech
+    sync_api_key: str = ""                      # kunci sgp_... milik tenant
+    sync_interval_minutes: int = 15             # interval tarik data dari hub (menit)
+    sync_batch_limit: int = 200                 # batas item per halaman tarik
 
     @property
     def is_prod(self) -> bool:
